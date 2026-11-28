@@ -16,5 +16,5 @@ val presentationModule = module {
     factory { SettingsCacheViewModel(get(), get()) }
     factory { DownloadPreferencesViewModel(get()) }
     factory { PointAudioPlayerViewModel(get(), get()) }
-    factory { PaywallViewModel(get()) }
+    factory { PaywallViewModel() }
 }

@@ -6,11 +6,5 @@ data class PurchaseSummary(
     val hasLifetime: Boolean
 )
 
-data class PaywallUiState(
-    val purchaseSummary: PurchaseSummary = PurchaseSummary(
-        totalPurchases = 0,
-        purchasedCities = emptyList(),
-        hasLifetime = false
-    ),
-    val errorMessage: String? = null
-)
+// The paywall has no state of its own: it draws the PurchaseSummary given by the caller.
+data object PaywallUiState
