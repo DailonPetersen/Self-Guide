@@ -51,11 +51,11 @@ localContent:
 SELECT id, content_hash FROM PontoLocal WHERE is_ativo = 1 OR rank <= 25;
 
 invalidateByHash:
-UPDATE PontoLocal SET content_hash = :novoHash WHERE id = :pontoId;
+UPDATE PontoLocal SET content_hash = :newHash WHERE id = :pointId;
 
 markQuickAudioCached:
-UPDATE PontoLocal SET audio_rapido_cached = 1, data_cache = :dataCache WHERE id = :id;
+UPDATE PontoLocal SET audio_rapido_cached = 1, data_cache = :cachedAt WHERE id = :id;
 
 markFullAudioCached:
-UPDATE PontoLocal SET audio_completo_cached = 1, data_cache = :dataCache WHERE id = :id;
+UPDATE PontoLocal SET audio_completo_cached = 1, data_cache = :cachedAt WHERE id = :id;
 

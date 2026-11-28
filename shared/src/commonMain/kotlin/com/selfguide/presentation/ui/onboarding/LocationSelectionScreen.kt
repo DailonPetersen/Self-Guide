@@ -9,12 +9,24 @@ import com.selfguide.presentation.strings.LocalStrings
 
 @Composable
 fun LocationSelectionScreen(
+    viewModel: LocationSelectionViewModel,
     onUseCurrentLocation: () -> Unit,
     onSelectCity: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val strings = LocalStrings.current
-    var showPermissionDialog by remember { mutableStateOf(false) }
+    val uiState by viewModel.uiState.collectAsState()
+    val currentOnUseCurrentLocation by rememberUpdatedState(onUseCurrentLocation)
+    val currentOnSelectCity by rememberUpdatedState(onSelectCity)
+
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                LocationSelectionEffect.UseCurrentLocation -> currentOnUseCurrentLocation()
+                LocationSelectionEffect.SelectCity -> currentOnSelectCity()
+            }
+        }
+    }
 
     Column(
         modifier = modifier
@@ -29,7 +41,7 @@ fun LocationSelectionScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         Card(
-            onClick = { showPermissionDialog = true },
+            onClick = { viewModel.onIntent(LocationSelectionIntent.RequestCurrentLocation) },
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -44,7 +56,7 @@ fun LocationSelectionScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         Card(
-            onClick = onSelectCity,
+            onClick = { viewModel.onIntent(LocationSelectionIntent.SelectCity) },
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -56,15 +68,14 @@ fun LocationSelectionScreen(
             }
         }
 
-        if (showPermissionDialog) {
+        if (uiState.showPermissionDialog) {
             AlertDialog(
-                onDismissRequest = { showPermissionDialog = false },
+                onDismissRequest = { viewModel.onIntent(LocationSelectionIntent.DismissPermissionDialog) },
                 title = { Text(strings.permissionDialogTitle) },
                 text = { Text(strings.permissionDialogText) },
                 confirmButton = {
                     TextButton(onClick = {
-                        showPermissionDialog = false
-                        onUseCurrentLocation()
+                        viewModel.onIntent(LocationSelectionIntent.ConfirmPermission)
                     }) {
                         Text(strings.permissionDialogConfirm)
                     }

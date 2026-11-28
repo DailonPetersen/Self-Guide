@@ -16,11 +16,22 @@ data class OnboardingPage(
 
 @Composable
 fun OnboardingScreen(
+    viewModel: OnboardingViewModel,
     onFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val strings = LocalStrings.current
-    var currentPage by remember { mutableStateOf(0) }
+    val uiState by viewModel.uiState.collectAsState()
+    val currentPage = uiState.currentPage
+    val currentOnFinished by rememberUpdatedState(onFinished)
+
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                OnboardingEffect.Finished -> currentOnFinished()
+            }
+        }
+    }
 
     val onboardingPages = listOf(
         OnboardingPage(
@@ -54,13 +65,7 @@ fun OnboardingScreen(
         )
 
         Button(
-            onClick = {
-                if (currentPage < onboardingPages.size - 1) {
-                    currentPage++
-                } else {
-                    onFinished()
-                }
-            },
+            onClick = { viewModel.onIntent(OnboardingIntent.Advance(onboardingPages.size)) },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),

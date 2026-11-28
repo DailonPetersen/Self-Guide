@@ -18,7 +18,7 @@ class TouristSpotLocalDataSourceImpl(
         localDb?.pontoLocalQueries?.localContent()?.executeAsList()?.map { it.id to it.content_hash } ?: emptyList()
 
     override fun invalidateByHash(pointId: String, newHash: String) {
-        localDb?.pontoLocalQueries?.invalidateByHash(pontoId = pointId, novoHash = newHash)
+        localDb?.pontoLocalQueries?.invalidateByHash(pointId = pointId, newHash = newHash)
     }
 
     override fun getPendingSyncPointIds(): List<String> =

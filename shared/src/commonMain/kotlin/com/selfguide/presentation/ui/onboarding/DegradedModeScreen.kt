@@ -3,6 +3,9 @@ package com.selfguide.presentation.ui.onboarding
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -10,11 +13,22 @@ import com.selfguide.presentation.strings.LocalStrings
 
 @Composable
 fun DegradedModeScreen(
+    viewModel: DegradedModeViewModel,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val currentOnOpenSettings by rememberUpdatedState(onOpenSettings)
+
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                DegradedModeEffect.OpenSettings -> currentOnOpenSettings()
+            }
+        }
+    }
+
     Column(modifier = modifier.fillMaxSize()) {
-        LocationBanner(onOpenSettings = onOpenSettings)
+        LocationBanner(onOpenSettings = { viewModel.onIntent(DegradedModeIntent.OpenSettings) })
         ManualSearchContent()
     }
 }

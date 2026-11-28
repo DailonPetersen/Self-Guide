@@ -11,6 +11,7 @@ import com.selfguide.domain.repository.GeofenceOrchestrator
 import com.selfguide.presentation.ui.profile.ProfileScreen
 import com.selfguide.presentation.ui.profile.ProfileViewModel
 import com.selfguide.presentation.ui.points.PointDetailScreen
+import com.selfguide.presentation.ui.points.PointDetailViewModel
 import com.selfguide.presentation.ui.points.PointListScreen
 import com.selfguide.domain.repository.AuthRepository
 import com.selfguide.domain.repository.ReputationRepository
@@ -71,7 +72,12 @@ fun AppNavigation.Content(
             )
         }
         is AppNavigation.Screen.Detail -> {
+            val pointDetailViewModel = remember { PointDetailViewModel() }
+            DisposableEffect(pointDetailViewModel) {
+                onDispose { pointDetailViewModel.clear() }
+            }
             PointDetailScreen(
+                viewModel = pointDetailViewModel,
                 point = TouristSpot(
                     id = currentScreen.pointId,
                     name = "Tourist Spot",

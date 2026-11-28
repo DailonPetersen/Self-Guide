@@ -9,6 +9,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 class SuggestionRemoteDataSourceImpl(
@@ -57,4 +58,4 @@ class SuggestionRemoteDataSourceImpl(
 }
 
 @Serializable
-private data class RpcResponse(val status: String, val sugestao_id: String? = null)
+private data class RpcResponse(val status: String, @SerialName("sugestao_id") val suggestionId: String? = null)

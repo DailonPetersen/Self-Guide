@@ -11,6 +11,7 @@ import com.selfguide.presentation.strings.LocalStrings
 
 @Composable
 fun PointDetailScreen(
+    viewModel: PointDetailViewModel,
     point: TouristSpot,
     geofenceOrchestrator: GeofenceOrchestrator,
     onMarkConsumed: () -> Unit,
@@ -18,7 +19,18 @@ fun PointDetailScreen(
     modifier: Modifier = Modifier
 ) {
     val strings = LocalStrings.current
-    var showReportSheet by remember { mutableStateOf(false) }
+    val uiState by viewModel.uiState.collectAsState()
+    val currentOnMarkConsumed by rememberUpdatedState(onMarkConsumed)
+    val currentOnReportIssue by rememberUpdatedState(onReportIssue)
+
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                PointDetailEffect.MarkConsumed -> currentOnMarkConsumed()
+                PointDetailEffect.ReportIssue -> currentOnReportIssue()
+            }
+        }
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
         Text(
@@ -52,16 +64,16 @@ fun PointDetailScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        Button(onClick = onMarkConsumed) {
+        Button(onClick = { viewModel.onIntent(PointDetailIntent.MarkConsumed) }) {
             Text(strings.alreadyConsumedButton)
         }
 
-        TextButton(onClick = { showReportSheet = true }) {
+        TextButton(onClick = { viewModel.onIntent(PointDetailIntent.OpenReport) }) {
             Text(strings.reportIncorrectData)
         }
     }
 
-    if (showReportSheet) {
+    if (uiState.showReportSheet) {
         // One ViewModel per opening, so the sheet always starts empty.
         val reportViewModel = remember { ReportIssueViewModel() }
         DisposableEffect(reportViewModel) {
@@ -70,11 +82,8 @@ fun PointDetailScreen(
         ReportIssueBottomSheet(
             viewModel = reportViewModel,
             pointId = point.id,
-            onDismiss = { showReportSheet = false },
-            onSubmit = { _, _ ->
-                onReportIssue()
-                showReportSheet = false
-            }
+            onDismiss = { viewModel.onIntent(PointDetailIntent.DismissReport) },
+            onSubmit = { _, _ -> viewModel.onIntent(PointDetailIntent.SubmitReport) }
         )
     }
 }

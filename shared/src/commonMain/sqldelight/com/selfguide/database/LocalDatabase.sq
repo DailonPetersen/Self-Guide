@@ -54,19 +54,19 @@ selectPointByPlaceId:
 SELECT * FROM ponto_turistico_local WHERE place_id = :placeId;
 
 selectAllContentByPointIdAndLanguage:
-SELECT * FROM conteudo_midia_local WHERE ponto_id = :pontoId AND idioma = :idioma;
+SELECT * FROM conteudo_midia_local WHERE ponto_id = :pointId AND idioma = :language;
 
 selectAllContentByPointId:
-SELECT * FROM conteudo_midia_local WHERE ponto_id = :pontoId;
+SELECT * FROM conteudo_midia_local WHERE ponto_id = :pointId;
 
 selectAllContextByPointId:
-SELECT * FROM contexto_local WHERE ponto_id = :pontoId;
+SELECT * FROM contexto_local WHERE ponto_id = :pointId;
 
 selectHistoryByUserId:
-SELECT * FROM historico_usuario_local WHERE usuario_id = :usuarioId AND status_consumo = :status;
+SELECT * FROM historico_usuario_local WHERE usuario_id = :userId AND status_consumo = :status;
 
 selectHistoryByUserAndPoint:
-SELECT * FROM historico_usuario_local WHERE usuario_id = :usuarioId AND ponto_id = :pontoId;
+SELECT * FROM historico_usuario_local WHERE usuario_id = :userId AND ponto_id = :pointId;
 
 deleteAllPoints:
 DELETE FROM ponto_turistico_local;

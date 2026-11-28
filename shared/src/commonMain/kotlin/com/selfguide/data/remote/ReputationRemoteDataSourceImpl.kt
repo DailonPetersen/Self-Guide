@@ -7,6 +7,7 @@ import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.headers
 import io.ktor.http.HttpHeaders
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 class ReputationRemoteDataSourceImpl(
@@ -25,19 +26,19 @@ class ReputationRemoteDataSourceImpl(
         val row = rows.firstOrNull() ?: return null
 
         val badges = mutableListOf<Badge>()
-        if (row.total_reportes_validos >= 1) {
+        if (row.totalValidReports >= 1) {
             badges.add(Badge("Explorador Atento", "Reportou 1 dado incorreto", 1))
         }
-        if (row.total_reportes_validos >= 5) {
+        if (row.totalValidReports >= 5) {
             badges.add(Badge("Guardião da Cidade", "Reportou 5 dados incorretos", 5))
         }
-        if (row.total_reportes_validos >= 20) {
+        if (row.totalValidReports >= 20) {
             badges.add(Badge("Curador Oficial", "Reportou 20 dados incorretos", 20))
         }
 
         return UserReputation(
-            reputationPoints = row.pontos_reputacao,
-            totalValidReports = row.total_reportes_validos,
+            reputationPoints = row.reputationPoints,
+            totalValidReports = row.totalValidReports,
             badges = badges
         )
     }
@@ -45,6 +46,6 @@ class ReputationRemoteDataSourceImpl(
 
 @Serializable
 private data class ReputationRow(
-    val pontos_reputacao: Int,
-    val total_reportes_validos: Int
+    @SerialName("pontos_reputacao") val reputationPoints: Int,
+    @SerialName("total_reportes_validos") val totalValidReports: Int
 )

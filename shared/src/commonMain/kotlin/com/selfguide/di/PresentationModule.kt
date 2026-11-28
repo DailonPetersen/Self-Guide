@@ -2,8 +2,12 @@ package com.selfguide.di
 
 import com.selfguide.presentation.ui.auth.AuthViewModel
 import com.selfguide.presentation.ui.monetization.PaywallViewModel
+import com.selfguide.presentation.ui.onboarding.DegradedModeViewModel
 import com.selfguide.presentation.ui.onboarding.DownloadPreferencesViewModel
+import com.selfguide.presentation.ui.onboarding.LocationSelectionViewModel
+import com.selfguide.presentation.ui.onboarding.OnboardingViewModel
 import com.selfguide.presentation.ui.points.PointAudioPlayerViewModel
+import com.selfguide.presentation.ui.points.PointDetailViewModel
 import com.selfguide.presentation.ui.points.PointListViewModel
 import com.selfguide.presentation.ui.points.ReportIssueViewModel
 import com.selfguide.presentation.ui.points.SuggestPlaceViewModel
@@ -21,4 +25,8 @@ val presentationModule = module {
     factory { PaywallViewModel() }
     factory { ReportIssueViewModel() }
     factory { SuggestPlaceViewModel(get(), get()) }
+    factory { PointDetailViewModel() }
+    factory { OnboardingViewModel() }
+    factory { LocationSelectionViewModel() }
+    factory { DegradedModeViewModel() }
 }
