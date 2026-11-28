@@ -28,24 +28,6 @@ import com.selfguide.domain.repository.AppSettingsStore
 import com.selfguide.domain.model.DownloadMode
 import com.selfguide.domain.model.AudioVersion
 
-actual class GeofenceManager {
-    actual fun startTracking(userId: String, points: List<TouristSpot>) {
-        GeofenceOrchestratorHolder.orchestrator?.let { orchestrator ->
-            // Track via orchestrator if needed
-        }
-    }
-
-    actual fun stopTracking() {
-        GeofenceOrchestratorHolder.orchestrator?.let { orchestrator ->
-            // Stop tracking via orchestrator if needed
-        }
-    }
-
-    actual fun dispose() {
-        GeofenceOrchestratorHolder.orchestrator = null
-    }
-}
-
 class GeofenceOrchestratorImpl(
     private val context: Context,
     private val repository: TouristSpotRepository,
