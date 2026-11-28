@@ -14,6 +14,7 @@ enum class AudioState {
 
 @ThreadLocal
 expect class AudioPlayerService {
+    constructor()
     val state: Flow<AudioState>
     val progress: Flow<Long>
     

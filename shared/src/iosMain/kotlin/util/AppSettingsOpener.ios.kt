@@ -14,11 +14,11 @@ actual fun openAppSettings() {
     }
 }
 
-actual fun mostrarNotificacao(context: Any, pontoId: String, titulo: String, mensagem: String) {
+actual fun showNotification(context: Any, pointId: String, title: String, message: String) {
     val center = UNUserNotificationCenter.currentNotificationCenter
     val content = UNMutableNotificationContent()
-    content.title = titulo
-    content.body = mensagem
+    content.title = title
+    content.body = message
     content.sound = null
 
     val request = UNNotificationRequest.requestWithIdentifier(

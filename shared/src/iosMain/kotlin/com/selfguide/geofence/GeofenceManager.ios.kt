@@ -1,0 +1,242 @@
+package com.selfguide.geofence
+
+import com.selfguide.domain.model.TouristSpot
+import com.selfguide.domain.repository.TouristSpotRepository
+import com.selfguide.data.mapper.toDomain
+import com.selfguide.notification.LocalNotificationService
+import com.selfguide.geofence.ConnectivityService
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import com.selfguide.audio.AudioDownloadManager
+import com.selfguide.audio.AppSettings
+import com.selfguide.audio.DownloadMode
+import com.selfguide.audio.AudioVersion
+import platform.CoreLocation.CLLocationManager
+import platform.CoreLocation.CLLocationManagerDelegate
+import platform.CoreLocation.CLCircularRegion
+import platform.CoreLocation.CLLocationCoordinate2D
+import platform.Foundation.NSDate
+import platform.Foundation.NSTimer
+
+class GeofenceOrchestratorImpl(
+    private val repository: TouristSpotRepository,
+    private val localDb: com.selfguide.database.LocalDatabase,
+    private val connectivityService: ConnectivityService,
+    private val audioDownloadManager: AudioDownloadManager,
+    private val appSettings: AppSettings,
+    private val notificationService: LocalNotificationService = LocalNotificationService()
+) : GeofenceOrchestrator, CLLocationManagerDelegate {
+
+    private val locationManager = CLLocationManager()
+    private val scope = CoroutineScope(Dispatchers.IO)
+    private val _currentState = MutableStateFlow(
+        GeofenceState(
+            activePoints = emptyList(),
+            substitutePoints = emptyList(),
+            pendingSync = emptyList(),
+            lastPosition = Coordinates(0.0, 0.0)
+        )
+    )
+    private val dwellTimers = mutableMapOf<String, NSTimer>()
+    private var syncJob: kotlinx.coroutines.Job? = null
+
+    init {
+        locationManager.delegate = this
+    }
+
+    override suspend fun initialize(
+        position: Coordinates,
+        userId: String,
+        language: String
+    ): InitializationResult {
+        return try {
+            val points = repository.findNearbyPoints(userId, position.latitude, position.longitude, language)
+                .getOrElse { emptyList() }
+            val activePoints = points.filter { it.isActive }.take(19)
+            val substitutePoints = points.filter { !it.isActive }
+
+            _currentState.value = GeofenceState(
+                activePoints = activePoints,
+                substitutePoints = substitutePoints,
+                pendingSync = emptyList(),
+                lastPosition = position
+            )
+
+            registerNativeGeofences(activePoints)
+            registerMacroGeofence(position)
+
+            connectivityService.startMonitoring()
+
+            syncJob?.cancel()
+            syncJob = scope.launch {
+                connectivityService.isConnected.collect { connected ->
+                    if (connected) {
+                        syncPending(userId)
+                    }
+                }
+            }
+
+            val result = InitializationResult(success = true, registeredPoints = activePoints.size)
+
+            if (appSettings.getDownloadMode() == DownloadMode.OFFLINE) {
+                scope.launch {
+                    val version = appSettings.getAudioVersion()
+                    audioDownloadManager.startDownloadForPoints(
+                        activePoints,
+                        offlineMode = true,
+                        defaultVersion = version
+                    )
+                    val now = (NSDate().timeIntervalSince1970 * 1000).toLong().toString()
+                    activePoints.forEach { point ->
+                        if (version == AudioVersion.FAST) {
+                            localDb.pontoLocalQueries.marcarAudioRapidoCacheado(point.id, now)
+                        } else {
+                            localDb.pontoLocalQueries.marcarAudioCompletoCacheado(point.id, now)
+                        }
+                    }
+                }
+            }
+
+            result
+        } catch (e: Exception) {
+            InitializationResult(success = false, registeredPoints = 0, error = e.message?.toString())
+        }
+    }
+
+    override suspend fun markConsumed(pointId: String, userId: String): SubstitutionResult {
+        val consumedPoint = _currentState.value.activePoints.find { it.id == pointId }
+        val releasedRank = consumedPoint?.rank?.toInt() ?: 0
+
+        localDb.pontoLocalQueries.marcarConsumido(pointId)
+
+        val nextSubstituteEntity = localDb.pontoLocalQueries.proximoSubstituto().executeAsOneOrNull()
+        val promotedSubstitute: TouristSpot? = if (nextSubstituteEntity != null) {
+            localDb.pontoLocalQueries.moverSubstitutoParaAtivo(releasedRank.toLong(), nextSubstituteEntity.id)
+            val updatedSubstitute = localDb.pontoLocalQueries.pontosAtivos()
+                .executeAsList()
+                .first { it.id == nextSubstituteEntity.id }
+            val point = updatedSubstitute.toDomain()
+            registerNativeGeofences(listOf(point))
+            point
+        } else {
+            null
+        }
+
+        removeNativeGeofence(pointId)
+
+        val newActive = if (promotedSubstitute != null) {
+            _currentState.value.activePoints.filter { it.id != pointId } + promotedSubstitute
+        } else {
+            _currentState.value.activePoints.filter { it.id != pointId }
+        }
+
+        val removedSubstituteId = nextSubstituteEntity?.id
+        val newSubstitutes = if (removedSubstituteId != null) {
+            _currentState.value.substitutePoints.filter { it.id != removedSubstituteId }
+        } else {
+            _currentState.value.substitutePoints
+        }
+
+        _currentState.value = _currentState.value.copy(
+            activePoints = newActive,
+            substitutePoints = newSubstitutes
+        )
+
+        return SubstitutionResult(
+            removedPointId = pointId,
+            insertedPointId = promotedSubstitute?.id,
+            syncedRemotely = false
+        )
+    }
+
+    override suspend fun recalculateOnMovement(
+        newPosition: Coordinates,
+        userId: String,
+        language: String
+    ): InitializationResult {
+        val oldIds = _currentState.value.activePoints.map { it.id }
+        val result = initialize(newPosition, userId, language)
+
+        val newIds = _currentState.value.activePoints.map { it.id }
+        if (oldIds != newIds) {
+            audioDownloadManager.deleteRemovedAudios(oldIds, newIds)
+        }
+
+        return result
+    }
+
+    override fun onGeofenceEnter(pointId: String) {
+        dwellTimers[pointId] = NSTimer.scheduledTimerWithTimeInterval(30.0, repeats = false) {
+            showLocalNotification(pointId)
+        }
+    }
+
+    override fun onGeofenceExit(pointId: String) {
+        dwellTimers[pointId]?.invalidate()
+        dwellTimers.remove(pointId)
+    }
+
+    override suspend fun syncPending(userId: String) {
+        repository.syncConsumptionHistory(userId)
+    }
+
+    override val currentState: Flow<GeofenceState> = _currentState
+
+    private fun registerNativeGeofences(points: List<TouristSpot>) {
+        points.forEach { point ->
+            val region = CLCircularRegion(
+                center = CLLocationCoordinate2D(point.latitude, point.longitude),
+                radius = point.triggerRadiusMeters.toDouble(),
+                identifier = point.id
+            )
+            region.notifyOnEntry = true
+            region.notifyOnExit = true
+            locationManager.startMonitoringForRegion(region)
+        }
+    }
+
+    private fun registerMacroGeofence(position: Coordinates) {
+        val macroGeofence = CLCircularRegion(
+            center = CLLocationCoordinate2D(position.latitude, position.longitude),
+            radius = 1000.0,
+            identifier = "MACRO_GEOFENCE"
+        )
+        macroGeofence.notifyOnExit = true
+        locationManager.startMonitoringForRegion(macroGeofence)
+    }
+
+    private fun removeNativeGeofence(pointId: String) {
+        locationManager.monitoredRegions
+            .filter { it.identifier == pointId }
+            .forEach { locationManager.stopMonitoringForRegion(it) }
+    }
+
+    private fun showLocalNotification(pointId: String) {
+        val activePoints = _currentState.value.activePoints
+        val point = activePoints.find { it.id == pointId }
+        point?.let {
+            notificationService.showLocalNotification(
+                pointId = it.id,
+                title = it.localizedTitle ?: it.name,
+                message = "Tap to listen to this place's story"
+            )
+        }
+    }
+
+    override fun locationManager(manager: CLLocationManager, didEnterRegion region: platform.CoreLocation.CLRegion) {
+        val pointId = region.identifier
+        if (pointId != "MACRO_GEOFENCE") {
+            onGeofenceEnter(pointId)
+        }
+    }
+
+    override fun locationManager(manager: CLLocationManager, didExitRegion region: platform.CoreLocation.CLRegion) {
+        val pointId = region.identifier
+        if (pointId != "MACRO_GEOFENCE") {
+            onGeofenceExit(pointId)
+        }
+    }
+}

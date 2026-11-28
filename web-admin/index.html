@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Administrativo - SelfGuide</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="app">
+        <div id="login-screen" class="screen">
+            <div class="login-container">
+                <h1>SelfGuide Admin</h1>
+                <p>Faça login para acessar o painel administrativo</p>
+                <div id="login-error" class="error-message" style="display:none;"></div>
+                <form id="login-form">
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" name="email" required placeholder="admin@selfguide.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Senha</label>
+                        <input type="password" id="password" name="password" required placeholder="••••••••">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Entrar</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="admin-screen" class="screen" style="display:none;">
+            <header class="admin-header">
+                <h1>Painel Administrativo</h1>
+                <div class="header-actions">
+                    <span id="user-email"></span>
+                    <button id="logout-btn" class="btn btn-outline">Sair</button>
+                </div>
+            </header>
+
+            <nav class="admin-nav">
+                <button class="nav-btn active" data-section="ingestao">Ingestão de Cidades</button>
+                <button class="nav-btn" data-section="pontos">Gerenciamento de Pontos</button>
+                <button class="nav-btn" data-section="sugestoes">Sugestões Pendentes</button>
+                <button class="nav-btn" data-section="logs">Logs do Sistema</button>
+            </nav>
+
+            <main class="admin-content">
+                <section id="section-ingestao" class="section active">
+                    <h2>Ingestão de Cidades</h2>
+                    <form id="ingest-form">
+                        <div class="form-group">
+                            <label for="city-name">Nome da Cidade</label>
+                            <input type="text" id="city-name" name="city" required placeholder="Ex: Salvador, BA">
+                        </div>
+                        <div class="form-group">
+                            <label>Categorias</label>
+                            <div class="checkbox-group" id="categories-checkboxes">
+                                <label><input type="checkbox" name="categories" value="praia"> Praia</label>
+                                <label><input type="checkbox" name="categories" value="historico"> Histórico</label>
+                                <label><input type="checkbox" name="categories" value="gastronomia"> Gastronomia</label>
+                                <label><input type="checkbox" name="categories" value="natureza"> Natureza</label>
+                                <label><input type="checkbox" name="categories" value="cultura"> Cultura</label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Idiomas</label>
+                            <div class="checkbox-group" id="languages-checkboxes">
+                                <label><input type="checkbox" name="languages" value="pt-BR" checked> Português (BR)</label>
+                                <label><input type="checkbox" name="languages" value="en-US"> English (US)</label>
+                                <label><input type="checkbox" name="languages" value="es"> Español</label>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Iniciar Batch</button>
+                    </form>
+                    <div id="ingest-result" class="result-message" style="display:none;"></div>
+                </section>
+
+                <section id="section-pontos" class="section">
+                    <h2>Gerenciamento de Pontos</h2>
+                    <div class="table-container">
+                        <table id="pontos-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nome</th>
+                                    <th>Cidade</th>
+                                    <th>Raio (m)</th>
+                                    <th>Ativo</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pontos-tbody"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section id="section-sugestoes" class="section">
+                    <h2>Sugestões Pendentes</h2>
+                    <div id="sugestoes-list" class="cards-container"></div>
+                </section>
+
+                <section id="section-logs" class="section">
+                    <h2>Logs do Sistema</h2>
+                    <div class="table-container">
+                        <table id="logs-table">
+                            <thead>
+                                <tr>
+                                    <th>Job ID</th>
+                                    <th>Cidade</th>
+                                    <th>Status</th>
+                                    <th>Iniciado</th>
+                                    <th>Concluído</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logs-tbody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <div id="confirm-modal" class="modal" style="display:none;">
+            <div class="modal-content">
+                <h3 id="modal-title">Confirmação</h3>
+                <p id="modal-message"></p>
+                <div class="modal-actions">
+                    <button id="modal-cancel" class="btn btn-outline">Cancelar</button>
+                    <button id="modal-confirm" class="btn btn-danger">Confirmar</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="access-denied-screen" class="screen" style="display:none;">
+            <div class="access-denied-container">
+                <h1>Acesso Negado</h1>
+                <p>Você não tem permissão de administrador para acessar este painel.</p>
+                <button id="denied-logout-btn" class="btn btn-primary">Sair</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

@@ -12,17 +12,17 @@ import androidx.core.app.NotificationCompat
 import com.selfguide.security.AndroidPreferences
 
 actual fun openAppSettings() {
-    val context = AndroidPreferences.appContext ?: return
+    val context = AndroidPreferences.getContext() ?: return
     val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
         data = Uri.fromParts("package", context.packageName, null)
     }
     context.startActivity(intent)
 }
 
-actual fun mostrarNotificacao(context: Any, pontoId: String, titulo: String, mensagem: String) {
+actual fun showNotification(context: Any, pointId: String, title: String, message: String) {
     val ctx = context as Context
     val channelId = "ponto_turistico_cerca"
-    val notificationId = pontoId.hashCode()
+    val notificationId = pointId.hashCode()
 
     val notificationManager = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
@@ -40,8 +40,8 @@ actual fun mostrarNotificacao(context: Any, pontoId: String, titulo: String, men
         notificationManager.createNotificationChannel(channel)
     }
 
-    val intent = Intent(ctx, GeofenceBroadcastReceiver::class.java).apply {
-        putExtra("ponto_id", pontoId)
+    val intent = Intent().setClassName("com.selfguide.android", "com.selfguide.android.GeofenceBroadcastReceiver").apply {
+        putExtra("ponto_id", pointId)
         putExtra("action", "open_details")
     }
     val pendingIntent = PendingIntent.getBroadcast(
@@ -53,8 +53,8 @@ actual fun mostrarNotificacao(context: Any, pontoId: String, titulo: String, men
 
     val notification = NotificationCompat.Builder(ctx, channelId)
         .setSmallIcon(android.R.drawable.ic_dialog_info)
-        .setContentTitle(titulo)
-        .setContentText(mensagem)
+        .setContentTitle(title)
+        .setContentText(message)
         .setPriority(NotificationCompat.PRIORITY_HIGH)
         .setContentIntent(pendingIntent)
         .setAutoCancel(true)

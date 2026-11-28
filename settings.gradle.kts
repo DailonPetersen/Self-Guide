@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 rootProject.name = "SelfGuide"
 include(":shared")
 include(":androidApp")
+include(":iosApp")

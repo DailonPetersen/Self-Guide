@@ -1,6 +1,6 @@
 package com.selfguide.security
 
-import com.selfguide.model.AuthSession
+import com.selfguide.domain.model.AuthSession
 import kotlinx.serialization.json.Json
 import platform.Foundation.NSData
 import platform.Foundation.NSString

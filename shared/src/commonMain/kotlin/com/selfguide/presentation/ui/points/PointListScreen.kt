@@ -1,0 +1,88 @@
+package com.selfguide.presentation.ui.points
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.selfguide.geofence.GeofenceOrchestrator
+import com.selfguide.ads.AdmobBannerView
+import com.selfguide.ads.AdmobNativeAdCard
+import com.selfguide.places.PlacesAutocompleteClient
+import com.selfguide.domain.repository.SuggestionRepository
+import com.selfguide.strings.LocalStrings
+
+@Composable
+fun PointListScreen(
+    geofenceOrchestrator: GeofenceOrchestrator,
+    modifier: Modifier = Modifier,
+    showAds: Boolean = true,
+    isUserAuthenticated: Boolean = false,
+    userId: String? = null,
+    accessToken: String? = null,
+    placesClient: PlacesAutocompleteClient? = null,
+    suggestionRepository: SuggestionRepository? = null
+) {
+    val strings = LocalStrings.current
+    var selectedTab by remember { mutableStateOf(0) }
+    var showSuggestionSheet by remember { mutableStateOf(false) }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            TabRow(selectedTabIndex = selectedTab) {
+                Tab(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    text = { Text(strings.listTabName) }
+                )
+                Tab(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    text = { Text(strings.mapTabName) }
+                )
+            }
+
+            when (selectedTab) {
+                0 -> ListContent(strings = strings, showAds = showAds)
+                1 -> MapContent(strings = strings)
+            }
+        }
+    }
+
+    if (showSuggestionSheet && placesClient != null && suggestionRepository != null) {
+        SuggestPlaceBottomSheet(
+            placesClient = placesClient,
+            suggestionRepository = suggestionRepository,
+            userId = userId,
+            accessToken = accessToken,
+            onDismiss = { showSuggestionSheet = false }
+        )
+    }
+}
+
+@Composable
+private fun ListContent(strings: com.selfguide.strings.SelfGuideStrings, showAds: Boolean) {
+    Column(modifier = Modifier.padding(16.dp)) {
+        Text(
+            strings.listTitle,
+            style = MaterialTheme.typography.headlineMedium
+        )
+        if (showAds) {
+            Spacer(modifier = Modifier.height(8.dp))
+            AdmobNativeAdCard(
+                modifier = Modifier.fillMaxWidth(),
+                adUnitId = "ca-app-pub-3940256099942544/2247696110"
+            )
+        }
+    }
+}
+
+@Composable
+private fun MapContent(strings: com.selfguide.strings.SelfGuideStrings) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Text(
+            strings.mapPlaceholder,
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}

@@ -45,16 +45,19 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.ktor.client.android)
             implementation(libs.koin.android)
-            implementation(libs.sqldelight.sqlite.jvm)
+            implementation(libs.sqldelight.android.driver)
             implementation(libs.androidx.security.crypto)
             implementation(libs.google.play.services.auth)
+            implementation(libs.google.play.services.location)
+            implementation(libs.play.billing.ktx)
             implementation(libs.koin.androidx.compose)
+            implementation(libs.google.play.services.ads)
         }
 
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
             implementation(libs.sqldelight.native.driver)
-            implementation("app.cash.sqldelight:sqlite-native-driver-inspector:2.0.2")
+            implementation("app.cash.sqldelight:native-driver:2.0.2")
         }
     }
 }
@@ -66,6 +69,17 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    defaultConfig {
+        buildConfigField("String", "SUPABASE_URL", System.getenv("SUPABASE_URL")?.let { "\"$it\"" } ?: "\"https://pyfqdfyujlufzuxnzhve.supabase.co\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", System.getenv("SUPABASE_ANON_KEY")?.let { "\"$it\"" } ?: "\"your_anon_key\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", System.getenv("GOOGLE_WEB_CLIENT_ID")?.let { "\"$it\"" } ?: "\"your_web_client_id\"")
+        buildConfigField("String", "GOOGLE_PLACES_API_KEY", System.getenv("GOOGLE_PLACES_API_KEY")?.let { "\"$it\"" } ?: "\"your_places_api_key\"")
     }
 }
 

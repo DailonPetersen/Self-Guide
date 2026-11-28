@@ -1,6 +1,6 @@
 package com.selfguide.security
 
-import com.selfguide.model.AuthSession
+import com.selfguide.domain.model.AuthSession
 
 expect class SecureStorage() {
     suspend fun saveSession(session: AuthSession)

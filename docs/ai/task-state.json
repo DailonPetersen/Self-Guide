@@ -1,0 +1,390 @@
+﻿{
+    "tasks":  {
+                  "T-001":  {
+                                "status":  "passed",
+                                "title":  "Criar projeto Supabase e configurar extensões"
+                            },
+                  "T-002":  {
+                                "status":  "passed",
+                                "title":  "Executar DDL completo no Supabase (todas as tabelas)"
+                            },
+                  "T-003":  {
+                                "status":  "passed",
+                                "title":  "Configurar Row Level Security (RLS)"
+                            },
+                  "T-004":  {
+                                "status":  "passed",
+                                "title":  "Configurar Supabase Storage (buckets audios/ e imagens/)"
+                            },
+                  "T-005":  {
+                                "status":  "passed",
+                                "title":  "Criar função SQL buscar_pontos_proximos (RPC)"
+                            },
+                  "T-006":  {
+                                "status":  "passed",
+                                "title":  "Criar projeto KMP (Kotlin Multiplatform) com estrutura de módulos"
+                            },
+                  "T-007":  {
+                                "status":  "passed",
+                                "title":  "Configurar variáveis de ambiente e secrets"
+                            },
+                  "T-008":  {
+                                "status":  "passed",
+                                "title":  "Implementar cadastro e login com email/senha"
+                            },
+                  "T-009":  {
+                                "status":  "passed",
+                                "title":  "Implementar login social Google"
+                            },
+                  "T-010":  {
+                                "status":  "passed",
+                                "title":  "Implementar login social Apple"
+                            },
+                  "T-011":  {
+                                "status":  "passed",
+                                "title":  "Criar tela de perfil do usuário"
+                            },
+                  "T-012":  {
+                                "status":  "passed",
+                                "title":  "Criar as 3 telas de onboarding (conteúdo estático)"
+                            },
+                  "T-013":  {
+                                "status":  "passed",
+                                "title":  "Implementar tela de seleção de localização pós-onboarding"
+                            },
+                  "T-014":  {
+                                "status":  "passed",
+                                "title":  "Implementar Modo Degradado (localização negada)"
+                            },
+                  "T-015":  {
+                                "status":  "passed",
+                                "title":  "Implementar tela de preferência de download de áudio no onboarding"
+                            },
+                  "T-016":  {
+                                "status":  "passed",
+                                "title":  "Definir interface GeofenceOrchestrator no módulo shared"
+                            },
+                  "T-017":  {
+                                "status":  "passed",
+                                "title":  "Implementar GeofenceOrchestrator no Android"
+                            },
+                  "T-018":  {
+                                "status":  "passed",
+                                "title":  "Implementar GeofenceOrchestrator no iOS"
+                            },
+                  "T-019":  {
+                                "status":  "passed",
+                                "title":  "Implementar schema SQLDelight local (PontoLocal)"
+                            },
+                  "T-020":  {
+                                "status":  "passed",
+                                "title":  "Implementar lógica de cache de substitutos offline (5 pontos extras)"
+                            },
+                  "T-021":  {
+                                "status":  "passed",
+                                "title":  "Implementar sincronização offline → online"
+                            },
+                  "T-022":  {
+                                "status":  "passed",
+                                "title":  "Implementar invalidação de cache por content_hash"
+                            },
+                  "T-023":  {
+                                "status":  "passed",
+                                "title":  "Criar Edge Function buscar-pontos-proximos"
+                            },
+                  "T-024":  {
+                                "status":  "passed",
+                                "title":  "Criar repositório de pontos no módulo shared (KMP)"
+                            },
+                  "T-025":  {
+                                "status":  "passed",
+                                "title":  "Criar tela de lista de pontos (mapa + lista)"
+                            },
+                  "T-026":  {
+                                "status":  "passed",
+                                "title":  "Criar tela de detalhe de ponto turístico (card)"
+                            },
+                  "T-027":  {
+                                "status":  "passed",
+                                "title":  "Implementar player de áudio (Modo Econômico)"
+                            },
+                  "T-028":  {
+                                "status":  "passed",
+                                "title":  "Implementar pré-download de áudios (Modo Offline)"
+                            },
+                  "T-029":  {
+                                "status":  "passed",
+                                "title":  "Configurar FCM (Firebase Cloud Messaging) para Android"
+                            },
+                  "T-030":  {
+                                "status":  "passed",
+                                "title":  "Configurar APNs (Apple Push Notification service) para iOS"
+                            },
+                  "T-031":  {
+                                "status":  "passed",
+                                "title":  "Implementar disparo de notificação local ao completar dwell time"
+                            },
+                  "T-032":  {
+                                "status":  "passed",
+                                "title":  "Integrar AdMob (banner + nativo)"
+                            },
+                  "T-033":  {
+                                "status":  "passed",
+                                "title":  "Implementar modal de paywall"
+                            },
+                  "T-034":  {
+                                "status":  "passed",
+                                "title":  "Implementar fluxo de compra por cidade (PIX + cartão)"
+                            },
+                  "T-035":  {
+                                "status":  "passed",
+                                "title":  "Implementar lógica de acesso por tier (free / cidade / vitalício)"
+                            },
+                  "T-036":  {
+                                "status":  "passed",
+                                "title":  "Implementar interface abstrata TTSProvider e provider Google TTS"
+                            },
+                  "T-037":  {
+                                "status":  "passed",
+                                "title":  "Implementar pipeline de Batch Ingestion"
+                            },
+                  "T-038":  {
+                                "status":  "passed",
+                                "title":  "Implementar pipeline de Auditoria Diária"
+                            },
+                  "T-039":  {
+                                "status":  "passed",
+                                "title":  "Implementar pipeline de Auditoria Prioritária"
+                            },
+                  "T-040":  {
+                                "status":  "passed",
+                                "title":  "Implementar pipeline de Moderação de Sugestões"
+                            },
+                  "T-041":  {
+                                "status":  "passed",
+                                "title":  "Configurar pg_cron jobs no Supabase"
+                            },
+                  "T-042":  {
+                                "status":  "passed",
+                                "title":  "Implementar fluxo de reporte de dado incorreto"
+                            },
+                  "T-043":  {
+                                "status":  "passed",
+                                "title":  "Implementar notificação de correção ao usuário que reportou"
+                            },
+                  "T-044":  {
+                                "status":  "passed",
+                                "title":  "Implementar sistema de reputação e badges"
+                            },
+                  "T-045":  {
+                                "status":  "passed",
+                                "title":  "Implementar fluxo de sugestão de novos pontos"
+                            },
+                  "T-046":  {
+                                "status":  "passed",
+                                "title":  "Configurar sistema i18n com strings para pt-BR"
+                            },
+                  "T-047":  {
+                                "status":  "passed",
+                                "title":  "Adicionar strings en-US ao sistema i18n"
+                            },
+                  "T-048":  {
+                                "status":  "passed",
+                                "title":  "Adicionar suporte a novo idioma no pipeline do agente (configurável)"
+                            },
+                  "T-049":  {
+                                "status":  "passed",
+                                "title":  "Criar Edge Function de Batch Ingestion com autenticação admin"
+                            },
+                  "T-050":  {
+                                "status":  "passed",
+                                "title":  "Criar interface web simples de painel admin (MVP)"
+                            }
+              },
+    "dependencies":  {
+                         "T-001":  [
+
+                                   ],
+                         "T-002":  [
+                                       "T-001"
+                                   ],
+                         "T-003":  [
+                                       "T-002"
+                                   ],
+                         "T-004":  [
+                                       "T-001"
+                                   ],
+                         "T-005":  [
+                                       "T-002"
+                                   ],
+                         "T-006":  [
+
+                                   ],
+                         "T-007":  [
+                                       "T-001",
+                                       "T-006"
+                                   ],
+                         "T-008":  [
+                                       "T-006",
+                                       "T-003"
+                                   ],
+                         "T-009":  [
+                                       "T-008"
+                                   ],
+                         "T-010":  [
+                                       "T-008"
+                                   ],
+                         "T-011":  [
+                                       "T-008"
+                                   ],
+                         "T-012":  [
+                                       "T-006"
+                                   ],
+                         "T-013":  [
+                                       "T-012"
+                                   ],
+                         "T-014":  [
+                                       "T-013"
+                                   ],
+                         "T-015":  [
+                                       "T-012"
+                                   ],
+                         "T-016":  [
+                                       "T-006"
+                                   ],
+                         "T-017":  [
+                                       "T-016",
+                                       "T-005"
+                                   ],
+                         "T-018":  [
+                                       "T-016",
+                                       "T-005"
+                                   ],
+                         "T-019":  [
+                                       "T-006"
+                                   ],
+                         "T-020":  [
+                                       "T-019",
+                                       "T-017",
+                                       "T-018"
+                                   ],
+                         "T-021":  [
+                                       "T-019",
+                                       "T-017",
+                                       "T-018"
+                                   ],
+                         "T-022":  [
+                                       "T-019",
+                                       "T-005"
+                                   ],
+                         "T-023":  [
+                                       "T-005",
+                                       "T-001"
+                                   ],
+                         "T-024":  [
+                                       "T-023",
+                                       "T-019"
+                                   ],
+                         "T-025":  [
+                                       "T-024"
+                                   ],
+                         "T-026":  [
+                                       "T-025"
+                                   ],
+                         "T-027":  [
+                                       "T-026"
+                                   ],
+                         "T-028":  [
+                                       "T-027",
+                                       "T-019"
+                                   ],
+                         "T-029":  [
+                                       "T-006"
+                                   ],
+                         "T-030":  [
+                                       "T-006"
+                                   ],
+                         "T-031":  [
+                                       "T-017",
+                                       "T-018",
+                                       "T-029",
+                                       "T-030"
+                                   ],
+                         "T-032":  [
+                                       "T-025"
+                                   ],
+                         "T-033":  [
+                                       "T-025"
+                                   ],
+                         "T-034":  [
+                                       "T-033"
+                                   ],
+                         "T-035":  [
+                                       "T-034",
+                                       "T-003"
+                                   ],
+                         "T-036":  [
+                                       "T-004"
+                                   ],
+                         "T-037":  [
+                                       "T-036",
+                                       "T-002",
+                                       "T-004"
+                                   ],
+                         "T-038":  [
+                                       "T-037",
+                                       "T-001"
+                                   ],
+                         "T-039":  [
+                                       "T-038"
+                                   ],
+                         "T-040":  [
+                                       "T-002",
+                                       "T-036"
+                                   ],
+                         "T-041":  [
+                                       "T-038",
+                                       "T-040"
+                                   ],
+                         "T-042":  [
+                                       "T-026"
+                                   ],
+                         "T-043":  [
+                                       "T-042",
+                                       "T-039",
+                                       "T-029",
+                                       "T-030"
+                                   ],
+                         "T-044":  [
+                                       "T-043"
+                                   ],
+                         "T-045":  [
+                                       "T-025"
+                                   ],
+                         "T-046":  [
+                                       "T-006"
+                                   ],
+                         "T-047":  [
+                                       "T-046"
+                                   ],
+                         "T-048":  [
+                                       "T-037"
+                                   ],
+                         "T-049":  [
+                                       "T-037"
+                                   ],
+                         "T-050":  [
+                                       "T-049"
+                                   ]
+                     },
+    "parallel_pairs":  [
+                           [
+                               "T-017",
+                               "T-018"
+                           ],
+                           [
+                               "T-029",
+                               "T-030"
+                           ]
+                       ]
+}

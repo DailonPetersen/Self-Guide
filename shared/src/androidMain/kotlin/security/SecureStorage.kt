@@ -3,7 +3,7 @@ package com.selfguide.security
 import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKeys
-import com.selfguide.model.AuthSession
+import com.selfguide.domain.model.AuthSession
 import kotlinx.serialization.json.Json
 
 actual class SecureStorage {
@@ -45,4 +45,6 @@ object AndroidPreferences {
         EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
         EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
     )
+
+    fun getContext(): Context? = appContext
 }

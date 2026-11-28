@@ -13,7 +13,10 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File
 import kotlin.coroutines.resume
 
+import com.selfguide.security.AndroidPreferences
+
 actual class AudioPlayerService(private val context: Context) {
+    actual constructor() : this(AndroidPreferences.getContext()!!)
     private val _state = MutableStateFlow(AudioState.Idle)
     actual val state: Flow<AudioState> = _state
     

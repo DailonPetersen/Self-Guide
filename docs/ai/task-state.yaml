@@ -1,0 +1,410 @@
+﻿# Task State Tracker for SelfGuide Development
+# This file tracks the status of all tasks and controls workflow progression
+
+tasks:
+  T-001:
+    epic: E1-Fundacao
+    title: "Criar projeto Supabase e configurar extensões"
+    status: passed
+    depends_on: []
+    pass_criteria_file: "epic_01_fundacao.md#t-001"
+    result_file: "validation-results/T-001.md"
+  
+  T-002:
+    epic: E1-Fundacao
+    title: "Executar DDL completo no Supabase (todas as tabelas)"
+    status: passed
+    depends_on: [T-001]
+    pass_criteria_file: "epic_01_fundacao.md#t-002"
+    result_file: "validation-results/T-002.md"
+  
+  T-003:
+    epic: E1-Fundacao
+    title: "Configurar Row Level Security (RLS)"
+    status: passed
+    depends_on: [T-002]
+    pass_criteria_file: "epic_01_fundacao.md#t-003"
+    result_file: "validation-results/T-003.md"
+  
+  T-004:
+    epic: E1-Fundacao
+    title: "Configurar Supabase Storage (buckets audios/ e imagens/)"
+    status: passed
+    depends_on: [T-001]
+    pass_criteria_file: "epic_01_fundacao.md#t-004"
+    result_file: "validation-results/T-004.md"
+  
+  T-005:
+    epic: E1-Fundacao
+    title: "Criar função SQL buscar_pontos_proximos (RPC)"
+    status: passed
+    depends_on: [T-002]
+    pass_criteria_file: "epic_01_fundacao.md#t-005"
+    result_file: "validation-results/T-005.md"
+  
+  T-006:
+    epic: E1-Fundacao
+    title: "Criar projeto KMP (Kotlin Multiplatform) com estrutura de módulos"
+    status: failed
+    depends_on: []
+    pass_criteria_file: "epic_01_fundacao.md#t-006"
+    result_file: "validation-results/T-006.md"
+  
+  T-007:
+    epic: E1-Fundacao
+    title: "Configurar variáveis de ambiente e secrets"
+    status: pending
+    depends_on: [T-001, T-006]
+    pass_criteria_file: "epic_01_fundacao.md#t-007"
+    result_file: "validation-results/T-007.md"
+
+  T-008:
+    epic: E2-AuthPerfil
+    title: "Implementar cadastro e login com email/senha"
+    status: pending
+    depends_on: [T-006, T-003]
+    pass_criteria_file: "epic_02_auth_perfil.md#t-008"
+    result_file: "validation-results/T-008.md"
+
+  T-009:
+    epic: E2-AuthPerfil
+    title: "Implementar login social Google"
+    status: pending
+    depends_on: [T-008]
+    pass_criteria_file: "epic_02_auth_perfil.md#t-009"
+    result_file: "validation-results/T-009.md"
+
+  T-010:
+    epic: E2-AuthPerfil
+    title: "Implementar login social Apple"
+    status: pending
+    depends_on: [T-008]
+    pass_criteria_file: "epic_02_auth_perfil.md#t-010"
+    result_file: "validation-results/T-010.md"
+
+  T-011:
+    epic: E2-AuthPerfil
+    title: "Criar tela de perfil do usuário"
+    status: pending
+    depends_on: [T-008]
+    pass_criteria_file: "epic_02_auth_perfil.md#t-011"
+    result_file: "validation-results/T-011.md"
+
+  T-012:
+    epic: E3-Onboarding
+    title: "Criar as 3 telas de onboarding (conteúdo estático)"
+    status: pending
+    depends_on: [T-006]
+    pass_criteria_file: "epic_03_onboarding.md#t-012"
+    result_file: "validation-results/T-012.md"
+
+  T-013:
+    epic: E3-Onboarding
+    title: "Implementar tela de seleção de localização pós-onboarding"
+    status: pending
+    depends_on: [T-012]
+    pass_criteria_file: "epic_03_onboarding.md#t-013"
+    result_file: "validation-results/T-013.md"
+
+  T-014:
+    epic: E3-Onboarding
+    title: "Implementar Modo Degradado (localização negada)"
+    status: pending
+    depends_on: [T-013]
+    pass_criteria_file: "epic_03_onboarding.md#t-014"
+    result_file: "validation-results/T-014.md"
+
+  T-015:
+    epic: E3-Onboarding
+    title: "Implementar tela de preferência de download de áudio no onboarding"
+    status: pending
+    depends_on: [T-012]
+    pass_criteria_file: "epic_03_onboarding.md#t-015"
+    result_file: "validation-results/T-015.md"
+
+  T-016:
+    epic: E4-GeofenceOrchestrator
+    title: "Definir interface GeofenceOrchestrator no módulo shared"
+    status: passed
+    depends_on: [T-006]
+    pass_criteria_file: "epic_04_geofence_orchestrator.md#t-016"
+    result_file: "validation-results/T-016.md"
+  
+  T-017:
+    epic: E4-GeofenceOrchestrator
+    title: "Implementar GeofenceOrchestrator no Android"
+    status: passed
+    depends_on: [T-016, T-005]
+    pass_criteria_file: "epic_04_geofence_orchestrator.md#t-017"
+    result_file: "validation-results/T-017.md"
+  
+  T-018:
+    epic: E4-GeofenceOrchestrator
+    title: "Implementar GeofenceOrchestrator no iOS"
+    status: passed
+    depends_on: [T-016, T-005]
+    pass_criteria_file: "epic_04_geofence_orchestrator.md#t-018"
+    result_file: "validation-results/T-018.md"
+  
+  T-019:
+    epic: E4-GeofenceOrchestrator
+    title: "Implementar schema SQLDelight local (PontoLocal)"
+    status: passed
+    depends_on: [T-006]
+    pass_criteria_file: "epic_04_geofence_orchestrator.md#t-019"
+    result_file: "validation-results/T-019.md"
+
+  T-020:
+    epic: E4-GeofenceOrchestrator
+    title: "Implementar lógica de cache de substitutos offline (5 pontos extras)"
+    status: passed
+    depends_on: [T-019, T-017, T-018]
+    pass_criteria_file: "epic_04_geofence_orchestrator.md#t-020"
+    result_file: "validation-results/T-020.md"
+
+  T-021:
+    epic: E4-GeofenceOrchestrator
+    title: "Implementar sincronização offline → online"
+    status: passed
+    depends_on: [T-019, T-017, T-018]
+    pass_criteria_file: "epic_04_geofence_orchestrator.md#t-021"
+    result_file: "validation-results/T-021.md"
+
+  T-022:
+    epic: E4-GeofenceOrchestrator
+    title: "Implementar invalidação de cache por content_hash"
+    status: passed
+    depends_on: [T-019, T-005]
+    pass_criteria_file: "epic_04_geofence_orchestrator.md#t-022"
+    result_file: "validation-results/T-022.md"
+
+  T-023:
+    epic: E5-ConteudoPlayer
+    title: "Criar Edge Function buscar-pontos-proximos"
+    status: passed
+    depends_on: [T-005, T-001]
+    pass_criteria_file: "epic_05_conteudo_player.md#t-023"
+    result_file: "validation-results/T-023.md"
+
+  T-024:
+    epic: E5-ConteudoPlayer
+    title: "Criar repositório de pontos no módulo shared (KMP)"
+    status: pending
+    depends_on: [T-023, T-019]
+    pass_criteria_file: "epic_05_conteudo_player.md#t-024"
+    result_file: "validation-results/T-024.md"
+
+  T-025:
+    epic: E5-ConteudoPlayer
+    title: "Criar tela de lista de pontos (mapa + lista)"
+    status: pending
+    depends_on: [T-024]
+    pass_criteria_file: "epic_05_conteudo_player.md#t-025"
+    result_file: "validation-results/T-025.md"
+
+  T-026:
+    epic: E5-ConteudoPlayer
+    title: "Criar tela de detalhe de ponto turístico (card)"
+    status: pending
+    depends_on: [T-025]
+    pass_criteria_file: "epic_05_conteudo_player.md#t-026"
+    result_file: "validation-results/T-026.md"
+
+  T-027:
+    epic: E5-ConteudoPlayer
+    title: "Implementar player de áudio (Modo Econômico)"
+    status: pending
+    depends_on: [T-026]
+    pass_criteria_file: "epic_05_conteudo_player.md#t-027"
+    result_file: "validation-results/T-027.md"
+
+  T-028:
+    epic: E5-ConteudoPlayer
+    title: "Implementar pré-download de áudios (Modo Offline)"
+    status: passed
+    depends_on: [T-027, T-019]
+    pass_criteria_file: "epic_05_conteudo_player.md#t-028"
+    result_file: "validation-results/T-028.md"
+
+  T-029:
+    epic: E6-NotificacoesPush
+    title: "Configurar FCM (Firebase Cloud Messaging) para Android"
+    status: failed
+    depends_on: [T-006]
+    pass_criteria_file: "epic_06_notificacoes_push.md#t-029"
+    result_file: "validation-results/T-029.md"
+
+  T-030:
+    epic: E6-NotificacoesPush
+    title: "Configurar APNs (Apple Push Notification service) para iOS"
+    status: failed
+    depends_on: [T-006]
+    pass_criteria_file: "epic_06_notificacoes_push.md#t-030"
+    result_file: "validation-results/T-030.md"
+
+  T-031:
+    epic: E6-NotificacoesPush
+    title: "Implementar disparo de notificação local ao completar dwell time"
+    status: failed
+    depends_on: [T-017, "T-018", T-029, T-030]
+    pass_criteria_file: "epic_06_notificacoes_push.md#t-031"
+    result_file: "validation-results/T-031.md"
+
+  T-032:
+    epic: E7-Monetizacao
+    title: "Integrar AdMob (banner + nativo)"
+    status: passed
+    depends_on: [T-025]
+    pass_criteria_file: "epic_07_monetizacao.md#t-032"
+    result_file: "validation-results/T-032.md"
+
+  T-033:
+    epic: E7-Monetizacao
+    title: "Implementar modal de paywall"
+    status: passed
+    depends_on: [T-025]
+    pass_criteria_file: "epic_07_monetizacao.md#t-033"
+    result_file: "validation-results/T-033.md"
+
+  T-034:
+    epic: E7-Monetizacao
+    title: "Implementar fluxo de compra por cidade (PIX + cartão)"
+    status: passed
+    depends_on: [T-033]
+    pass_criteria_file: "epic_07_monetizacao.md#t-034"
+    result_file: "validation-results/T-034.md"
+
+  T-035:
+    epic: E7-Monetizacao
+    title: "Implementar lógica de acesso por tier (free / cidade / vitalício)"
+    status: passed
+    depends_on: [T-034, T-003]
+    pass_criteria_file: "epic_07_monetizacao.md#t-035"
+    result_file: "validation-results/T-035.md"
+
+  T-036:
+    epic: E8-AgenteIA
+    title: "Implementar interface abstrata TTSProvider e provider Google TTS"
+    status: passed
+    depends_on: [T-004]
+    pass_criteria_file: "epic_08_agente_ia.md#t-036"
+    result_file: "validation-results/T-036.md"
+
+  T-037:
+    epic: E8-AgenteIA
+    title: "Implementar pipeline de Batch Ingestion"
+    status: passed
+    depends_on: [T-036, T-002, T-004]
+    pass_criteria_file: "epic_08_agente_ia.md#t-037"
+    result_file: "validation-results/T-037.md"
+
+  T-038:
+    epic: E8-AgenteIA
+    title: "Implementar pipeline de Auditoria Diária"
+    status: passed
+    depends_on: [T-037, T-001]
+    pass_criteria_file: "epic_08_agente_ia.md#t-038"
+    result_file: "validation-results/T-038.md"
+
+  T-039:
+    epic: E8-AgenteIA
+    title: "Implementar pipeline de Auditoria Prioritária"
+    status: passed
+    depends_on: [T-038]
+    pass_criteria_file: "epic_08_agente_ia.md#t-039"
+    result_file: "validation-results/T-039.md"
+
+  T-040:
+    epic: E8-AgenteIA
+    title: "Implementar pipeline de Moderação de Sugestões"
+    status: passed
+    depends_on: [T-002, T-036]
+    pass_criteria_file: "epic_08_agente_ia.md#t-040"
+    result_file: "validation-results/T-040.md"
+
+  T-041:
+    epic: E8-AgenteIA
+    title: "Configurar pg_cron jobs no Supabase"
+    status: passed
+    depends_on: [T-038, T-040]
+    pass_criteria_file: "epic_08_agente_ia.md#t-041"
+    result_file: "validation-results/T-041.md"
+
+  T-042:
+    epic: E9-CrowdsourcingReputacao
+    title: "Implementar fluxo de reporte de dado incorreto"
+    status: passed
+    depends_on: [T-026]
+    pass_criteria_file: "epic_09_crowdsourcing_reputacao.md#t-042"
+    result_file: "validation-results/T-042.md"
+
+  T-043:
+    epic: E9-CrowdsourcingReputacao
+    title: "Implementar notificação de correção ao usuário que reportou"
+    status: pending
+    depends_on: [T-042, T-039, T-029, T-030]
+    pass_criteria_file: "epic_09_crowdsourcing_reputacao.md#t-043"
+    result_file: "validation-results/T-043.md"
+
+  T-044:
+    epic: E9-CrowdsourcingReputacao
+    title: "Implementar sistema de reputação e badges"
+    status: pending
+    depends_on: [T-043]
+    pass_criteria_file: "epic_09_crowdsourcing_reputacao.md#t-044"
+    result_file: "validation-results/T-044.md"
+
+  T-045:
+    epic: E9-CrowdsourcingReputacao
+    title: "Implementar fluxo de sugestão de novos pontos"
+    status: pending
+    depends_on: [T-025]
+    pass_criteria_file: "epic_09_crowdsourcing_reputacao.md#t-045"
+    result_file: "validation-results/T-045.md"
+
+  T-046:
+    epic: E10-Internacionalizacao
+    title: "Configurar sistema i18n com strings para pt-BR"
+    status: pending
+    depends_on: [T-006]
+    pass_criteria_file: "epic_10_internacionalizacao.md#t-046"
+    result_file: "validation-results/T-046.md"
+
+  T-047:
+    epic: E10-Internacionalizacao
+    title: "Adicionar strings en-US ao sistema i18n"
+    status: pending
+    depends_on: [T-046]
+    pass_criteria_file: "epic_10_internacionalizacao.md#t-047"
+    result_file: "validation-results/T-047.md"
+
+  T-048:
+    epic: E10-Internacionalizacao
+    title: "Adicionar suporte a novo idioma no pipeline do agente (configurável)"
+    status: pending
+    depends_on: [T-037]
+    pass_criteria_file: "epic_10_internacionalizacao.md#t-048"
+    result_file: "validation-results/T-048.md"
+
+  T-049:
+    epic: E11-PainelAdmin
+    title: "Criar Edge Function de Batch Ingestion com autenticação admin"
+    status: pending
+    depends_on: [T-037]
+    pass_criteria_file: "epic_11_painel_admin.md#t-049"
+    result_file: "validation-results/T-049.md"
+
+  T-050:
+    epic: E11-PainelAdmin
+    title: "Criar interface web simples de painel admin (MVP)"
+    status: pending
+    depends_on: [T-049]
+    pass_criteria_file: "epic_11_painel_admin.md#t-050"
+    result_file: "validation-results/T-050.md"
+
+# Workflow configuration
+workflow:
+  start_task: T-001
+  parallel_pairs:
+    - [T-017, T-018]  # Android/iOS geofence implementations can run in parallel
+    - [T-029, T-030]  # FCM/APNs setup can run in parallel
