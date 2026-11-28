@@ -1,35 +1,39 @@
 package com.selfguide.presentation.ui.profile
 
+import com.selfguide.domain.usecase.GetCurrentUserUseCase
 import com.selfguide.domain.usecase.GetReputationUseCase
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import com.selfguide.presentation.mvi.MviViewModel
 import kotlinx.coroutines.launch
 
 class ProfileViewModel(
+    private val getCurrentUserUseCase: GetCurrentUserUseCase,
     private val getReputationUseCase: GetReputationUseCase
-) {
-    private val _uiState = MutableStateFlow<ProfileUiState>(ProfileUiState.Idle)
-    val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
+) : MviViewModel<ProfileUiState, ProfileIntent, Nothing>(ProfileUiState()) {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-
-    fun loadProfile(userId: String) {
-        scope.launch {
-            _uiState.value = ProfileUiState.Loading
-            val result = getReputationUseCase(userId)
-            _uiState.value = result.fold(
-                onSuccess = { ProfileUiState.Success(it) },
-                onFailure = { ProfileUiState.Error(it.message ?: "Unknown error") }
-            )
+    override fun onIntent(intent: ProfileIntent) {
+        when (intent) {
+            ProfileIntent.LoadProfile -> loadProfile()
         }
     }
 
-    fun clear() {
-        scope.cancel()
+    private fun loadProfile() {
+        scope.launch {
+            updateState { ProfileUiState(isLoading = true) }
+            val user = getCurrentUserUseCase()
+            if (user == null) {
+                updateState { ProfileUiState(isLoading = false) }
+                return@launch
+            }
+            val result = getReputationUseCase(user.id)
+            val profile = UserProfile(
+                name = user.email ?: "User",
+                email = user.email ?: "",
+                visitedPoints = 0,
+                unlockedCities = 0,
+                reputation = result.getOrNull()
+            )
+            val errorMessage = result.exceptionOrNull()?.let { it.message ?: "Unknown error" }
+            updateState { ProfileUiState(isLoading = false, profile = profile, errorMessage = errorMessage) }
+        }
     }
 }

@@ -1,10 +1,15 @@
 package com.selfguide.presentation.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import com.selfguide.domain.usecase.GetCurrentUserUseCase
+import com.selfguide.domain.usecase.GetReputationUseCase
 import com.selfguide.geofence.GeofenceOrchestrator
 import com.selfguide.presentation.ui.profile.ProfileScreen
+import com.selfguide.presentation.ui.profile.ProfileViewModel
 import com.selfguide.presentation.ui.points.PointDetailScreen
 import com.selfguide.presentation.ui.points.PointListScreen
 import com.selfguide.domain.repository.AuthRepository
@@ -103,8 +108,8 @@ fun AppNavigation.Content(
             )
         }
         is AppNavigation.Screen.Profile -> {
-            ProfileScreen(
-                authRepository = authRepository ?: object : AuthRepository {
+            val profileViewModel = remember {
+                val profileAuthRepository = authRepository ?: object : AuthRepository {
                     override suspend fun signUp(email: String, password: String): Result<AuthUser> =
                         Result.success(AuthUser(id = "", email = ""))
                     override suspend fun signIn(email: String, password: String): Result<Unit> =
@@ -116,11 +121,21 @@ fun AppNavigation.Content(
                     override suspend fun signOut(): Result<Unit> = Result.success(Unit)
                     override suspend fun getCurrentUser(): AuthUser? = null
                     override suspend fun restoreSession(): Boolean = false
-                },
-                reputationRepository = reputationRepo ?: object : ReputationRepository {
+                }
+                val profileReputationRepository = reputationRepo ?: object : ReputationRepository {
                     override suspend fun getReputation(userId: String): Result<UserReputation?> =
                         Result.success(null)
-                },
+                }
+                ProfileViewModel(
+                    GetCurrentUserUseCase(profileAuthRepository),
+                    GetReputationUseCase(profileReputationRepository)
+                )
+            }
+            DisposableEffect(profileViewModel) {
+                onDispose { profileViewModel.clear() }
+            }
+            ProfileScreen(
+                viewModel = profileViewModel,
                 modifier = androidx.compose.ui.Modifier
             )
         }

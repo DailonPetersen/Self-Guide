@@ -9,49 +9,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.selfguide.domain.model.Badge
-import com.selfguide.domain.model.UserReputation
-import com.selfguide.domain.repository.AuthRepository
-import com.selfguide.domain.repository.ReputationRepository
 import com.selfguide.presentation.strings.LocalStrings
 import com.selfguide.presentation.strings.SelfGuideStrings
-import kotlinx.coroutines.launch
-
-data class UserProfile(
-    val name: String,
-    val email: String,
-    val visitedPoints: Int,
-    val unlockedCities: Int,
-    val reputation: UserReputation?
-)
 
 @Composable
 fun ProfileScreen(
-    authRepository: AuthRepository,
-    reputationRepository: ReputationRepository,
+    viewModel: ProfileViewModel,
     modifier: Modifier = Modifier
 ) {
-    val scope = rememberCoroutineScope()
-    var userProfile by remember { mutableStateOf<UserProfile?>(null) }
-    var isLoading by remember { mutableStateOf(true) }
+    val state by viewModel.uiState.collectAsState()
 
-    LaunchedEffect(Unit) {
-        scope.launch {
-            val user = authRepository.getCurrentUser()
-            if (user != null) {
-                val reputation = reputationRepository.getReputation(user.id).getOrNull()
-                userProfile = UserProfile(
-                    name = user.email ?: "User",
-                    email = user.email ?: "",
-                    visitedPoints = 0,
-                    unlockedCities = 0,
-                    reputation = reputation
-                )
-            }
-            isLoading = false
-        }
+    LaunchedEffect(viewModel) {
+        viewModel.onIntent(ProfileIntent.LoadProfile)
     }
 
-    if (isLoading) {
+    if (state.isLoading) {
         Box(
             modifier = modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
@@ -59,7 +31,7 @@ fun ProfileScreen(
             CircularProgressIndicator()
         }
     } else {
-        userProfile?.let { profile ->
+        state.profile?.let { profile ->
             val strings = LocalStrings.current
             ProfileContent(profile = profile, strings = strings, modifier = modifier)
         }

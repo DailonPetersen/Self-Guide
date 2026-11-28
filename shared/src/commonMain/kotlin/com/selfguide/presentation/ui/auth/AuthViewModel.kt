@@ -5,13 +5,7 @@ import com.selfguide.domain.usecase.RestoreSessionUseCase
 import com.selfguide.domain.usecase.SignInUseCase
 import com.selfguide.domain.usecase.SignOutUseCase
 import com.selfguide.domain.usecase.SignUpUseCase
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import com.selfguide.presentation.mvi.MviViewModel
 import kotlinx.coroutines.launch
 
 class AuthViewModel(
@@ -20,53 +14,65 @@ class AuthViewModel(
     private val signOutUseCase: SignOutUseCase,
     private val getCurrentUserUseCase: GetCurrentUserUseCase,
     private val restoreSessionUseCase: RestoreSessionUseCase
-) {
-    private val _uiState = MutableStateFlow<AuthUiState>(AuthUiState.Idle)
-    val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
+) : MviViewModel<AuthUiState, AuthIntent, Nothing>(AuthUiState()) {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    override fun onIntent(intent: AuthIntent) {
+        when (intent) {
+            AuthIntent.RestoreSession -> restoreSession()
+            is AuthIntent.SignIn -> signIn(intent.email, intent.password)
+            is AuthIntent.SignUp -> signUp(intent.email, intent.password)
+            AuthIntent.SignOut -> signOut()
+        }
+    }
 
-    fun restoreSession() {
+    private fun restoreSession() {
         scope.launch {
-            _uiState.value = AuthUiState.Loading
+            updateState { AuthUiState(isLoading = true) }
             val restored = restoreSessionUseCase()
             val user = getCurrentUserUseCase()
-            _uiState.value = if (restored || user != null) {
-                AuthUiState.Authenticated(user)
-            } else {
-                AuthUiState.Unauthenticated
+            updateState {
+                if (restored || user != null) {
+                    AuthUiState(isAuthenticated = true, user = user)
+                } else {
+                    AuthUiState(isAuthenticated = false)
+                }
             }
         }
     }
 
-    fun signIn(email: String, password: String) {
+    private fun signIn(email: String, password: String) {
         scope.launch {
-            _uiState.value = AuthUiState.Loading
+            updateState { AuthUiState(isLoading = true) }
             signInUseCase(email, password).fold(
-                onSuccess = { _uiState.value = AuthUiState.Authenticated(getCurrentUserUseCase()) },
-                onFailure = { _uiState.value = AuthUiState.Error(it.message ?: "Sign in failed") }
+                onSuccess = {
+                    val user = getCurrentUserUseCase()
+                    updateState { AuthUiState(isAuthenticated = true, user = user) }
+                },
+                onFailure = { error ->
+                    updateState { AuthUiState(errorMessage = error.message ?: "Sign in failed") }
+                }
             )
         }
     }
 
-    fun signUp(email: String, password: String) {
+    private fun signUp(email: String, password: String) {
         scope.launch {
-            _uiState.value = AuthUiState.Loading
+            updateState { AuthUiState(isLoading = true) }
             signUpUseCase(email, password).fold(
-                onSuccess = { _uiState.value = AuthUiState.Authenticated(it) },
-                onFailure = { _uiState.value = AuthUiState.Error(it.message ?: "Sign up failed") }
+                onSuccess = { user ->
+                    updateState { AuthUiState(isAuthenticated = true, user = user) }
+                },
+                onFailure = { error ->
+                    updateState { AuthUiState(errorMessage = error.message ?: "Sign up failed") }
+                }
             )
         }
     }
 
-    fun signOut() {
+    private fun signOut() {
         scope.launch {
             signOutUseCase()
-            _uiState.value = AuthUiState.Unauthenticated
+            updateState { AuthUiState(isAuthenticated = false) }
         }
-    }
-
-    fun clear() {
-        scope.cancel()
     }
 }

@@ -2,9 +2,9 @@ package com.selfguide.presentation.ui.points
 
 import com.selfguide.domain.model.TouristSpot
 
-sealed class PointListUiState {
-    data object Idle : PointListUiState()
-    data object Loading : PointListUiState()
-    data class Success(val points: List<TouristSpot>) : PointListUiState()
-    data class Error(val message: String) : PointListUiState()
-}
+data class PointListUiState(
+    val isLoading: Boolean = false,
+    /** `null` until a load succeeds; empty means no nearby points. */
+    val points: List<TouristSpot>? = null,
+    val errorMessage: String? = null
+)

@@ -8,5 +8,5 @@ import org.koin.dsl.module
 val presentationModule = module {
     factory { PointListViewModel(get()) }
     factory { AuthViewModel(get(), get(), get(), get(), get()) }
-    factory { ProfileViewModel(get()) }
+    factory { ProfileViewModel(get(), get()) }
 }
