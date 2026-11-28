@@ -2,9 +2,6 @@ package com.selfguide.data.remote
 
 import com.selfguide.domain.model.AuthSession
 import com.selfguide.domain.model.AuthUser
-import com.selfguide.network.SupabaseConfig
-import com.selfguide.network.SupabaseProvider
-import com.selfguide.network.createPushHttpClient
 import com.selfguide.notification.PushTokenStorage
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.Apple
@@ -45,7 +42,7 @@ class AuthRemoteDataSourceImpl(
                 when (status) {
                     is SessionStatus.Authenticated -> {
                         val session = status.session
-                        provider.secureStorage.saveSession(
+                        provider.sessionStorage.saveSession(
                             AuthSession(
                                 accessToken = session.accessToken,
                                 refreshToken = session.refreshToken,
@@ -57,7 +54,7 @@ class AuthRemoteDataSourceImpl(
                     }
                     is SessionStatus.NotAuthenticated -> {
                         if (status.isSignOut) {
-                            provider.secureStorage.clearSession()
+                            provider.sessionStorage.clearSession()
                         }
                     }
                     else -> Unit

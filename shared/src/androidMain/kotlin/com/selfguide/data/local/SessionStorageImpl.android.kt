@@ -1,21 +1,22 @@
-package com.selfguide.security
+package com.selfguide.data.local
 
 import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKeys
 import com.selfguide.domain.model.AuthSession
+import com.selfguide.domain.repository.SessionStorage
 import kotlinx.serialization.json.Json
 
-actual class SecureStorage {
+actual class SessionStorageImpl actual constructor() : SessionStorage {
     private val json = Json { ignoreUnknownKeys = true }
 
-    actual suspend fun saveSession(session: AuthSession) {
+    actual override suspend fun saveSession(session: AuthSession) {
         val prefs = AndroidPreferences.getPrefs()
         val sessionJson = json.encodeToString(AuthSession.serializer(), session)
         prefs.edit().putString("auth_session", sessionJson).apply()
     }
 
-    actual suspend fun loadSession(): AuthSession? {
+    actual override suspend fun loadSession(): AuthSession? {
         val prefs = AndroidPreferences.getPrefs()
         val sessionJson = prefs.getString("auth_session", null) ?: return null
         return try {
@@ -25,7 +26,7 @@ actual class SecureStorage {
         }
     }
 
-    actual suspend fun clearSession() {
+    actual override suspend fun clearSession() {
         val prefs = AndroidPreferences.getPrefs()
         prefs.edit().remove("auth_session").apply()
     }

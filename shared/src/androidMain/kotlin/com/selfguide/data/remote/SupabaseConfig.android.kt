@@ -1,4 +1,4 @@
-package com.selfguide.network
+package com.selfguide.data.remote
 
 import com.selfguide.shared.BuildConfig
 

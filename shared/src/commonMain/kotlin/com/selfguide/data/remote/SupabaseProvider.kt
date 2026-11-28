@@ -1,7 +1,7 @@
-package com.selfguide.network
+package com.selfguide.data.remote
 
 import com.selfguide.domain.model.AuthSession
-import com.selfguide.security.SecureStorage
+import com.selfguide.domain.repository.SessionStorage
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionSource
@@ -15,7 +15,7 @@ import kotlin.time.Duration.Companion.seconds
 
 class SupabaseProvider(
     private val config: SupabaseConfig,
-    val secureStorage: SecureStorage
+    val sessionStorage: SessionStorage
 ) {
     private var _client: SupabaseClient? = null
 
@@ -35,7 +35,7 @@ class SupabaseProvider(
     suspend fun restoreSessionIfNeeded(): Boolean {
         return try {
             if (client.auth.currentSessionOrNull() == null) {
-                val savedSession = secureStorage.loadSession() ?: return false
+                val savedSession = sessionStorage.loadSession() ?: return false
                 val session = UserSession(
                     accessToken = savedSession.accessToken,
                     refreshToken = savedSession.refreshToken,
@@ -48,7 +48,7 @@ class SupabaseProvider(
             }
             true
         } catch (e: Exception) {
-            secureStorage.clearSession()
+            sessionStorage.clearSession()
             false
         }
     }

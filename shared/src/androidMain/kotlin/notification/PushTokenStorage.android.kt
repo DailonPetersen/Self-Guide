@@ -1,6 +1,6 @@
 package com.selfguide.notification
 
-import com.selfguide.security.AndroidPreferences
+import com.selfguide.data.local.AndroidPreferences
 
 actual class PushTokenStorage {
 

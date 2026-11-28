@@ -1,4 +1,4 @@
-package com.selfguide.network
+package com.selfguide.data.remote
 
 actual class SupabaseConfig {
     actual val supabaseUrl: String = "https://pyfqdfyujlufzuxnzhve.supabase.co"

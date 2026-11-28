@@ -13,7 +13,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File
 import kotlin.coroutines.resume
 
-import com.selfguide.security.AndroidPreferences
+import com.selfguide.data.local.AndroidPreferences
 
 actual class AudioPlayerService(private val context: Context) {
     actual constructor() : this(AndroidPreferences.getContext()!!)

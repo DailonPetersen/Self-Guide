@@ -2,7 +2,6 @@ package com.selfguide.data.remote
 
 import com.selfguide.domain.model.Badge
 import com.selfguide.domain.model.UserReputation
-import com.selfguide.network.SupabaseConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get

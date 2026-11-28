@@ -9,7 +9,7 @@ import android.provider.Settings
 import android.app.PendingIntent
 import android.graphics.Color
 import androidx.core.app.NotificationCompat
-import com.selfguide.security.AndroidPreferences
+import com.selfguide.data.local.AndroidPreferences
 
 actual fun openAppSettings() {
     val context = AndroidPreferences.getContext() ?: return

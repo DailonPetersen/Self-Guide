@@ -1,7 +1,7 @@
 package com.selfguide.audio
 
 import android.content.Context
-import com.selfguide.security.AndroidPreferences
+import com.selfguide.data.local.AndroidPreferences
 
 actual class AppSettings {
 

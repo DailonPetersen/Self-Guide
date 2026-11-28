@@ -1,4 +1,4 @@
-package com.selfguide.network
+package com.selfguide.data.remote
 
 expect class SupabaseConfig {
     val supabaseUrl: String

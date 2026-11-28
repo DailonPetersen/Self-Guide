@@ -1,23 +1,24 @@
-package com.selfguide.security
+package com.selfguide.data.local
 
 import com.selfguide.domain.model.AuthSession
+import com.selfguide.domain.repository.SessionStorage
 import kotlinx.serialization.json.Json
 import platform.Foundation.NSData
 import platform.Foundation.NSString
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Security.*
 
-actual class SecureStorage actual constructor() {
+actual class SessionStorageImpl actual constructor() : SessionStorage {
     private val key = "auth_session"
     private val service = "SelfGuide"
     private val json = Json { ignoreUnknownKeys = true }
 
-    actual suspend fun saveSession(session: AuthSession) {
+    actual override suspend fun saveSession(session: AuthSession) {
         val sessionJson = Json.encodeToString(AuthSession.serializer(), session)
         saveToKeychain(sessionJson, key)
     }
 
-    actual suspend fun loadSession(): AuthSession? {
+    actual override suspend fun loadSession(): AuthSession? {
         val sessionJson = loadFromKeychain(key) ?: return null
         return try {
             Json.decodeFromString(AuthSession.serializer(), sessionJson)
@@ -26,7 +27,7 @@ actual class SecureStorage actual constructor() {
         }
     }
 
-    actual suspend fun clearSession() {
+    actual override suspend fun clearSession() {
         deleteFromKeychain(key)
     }
 
