@@ -1,62 +1,40 @@
-package com.selfguide.geofence
+package com.selfguide.data.local
 
-import android.content.Context
-import android.app.PendingIntent
-import android.content.Intent
-import com.google.android.gms.location.Geofence
-import com.google.android.gms.location.GeofencingClient
-import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.GeofencingRequest
+import com.selfguide.domain.model.Coordinates
+import com.selfguide.domain.model.GeofenceState
+import com.selfguide.domain.model.InitializationResult
+import com.selfguide.domain.model.SubstitutionResult
 import com.selfguide.domain.model.TouristSpot
+import com.selfguide.domain.repository.GeofenceOrchestrator
 import com.selfguide.domain.repository.TouristSpotRepository
 import com.selfguide.data.mapper.toDomain
-import com.selfguide.data.local.LocalNotifierImpl
 import com.selfguide.domain.repository.LocalNotifier
-import com.selfguide.geofence.ConnectivityService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.delay
 import com.selfguide.domain.repository.AudioDownloader
 import com.selfguide.domain.repository.AppSettingsStore
 import com.selfguide.domain.model.DownloadMode
 import com.selfguide.domain.model.AudioVersion
-
-actual class GeofenceManager {
-    actual fun startTracking(userId: String, points: List<TouristSpot>) {
-        GeofenceOrchestratorHolder.orchestrator?.let { orchestrator ->
-            // Track via orchestrator if needed
-        }
-    }
-
-    actual fun stopTracking() {
-        GeofenceOrchestratorHolder.orchestrator?.let { orchestrator ->
-            // Stop tracking via orchestrator if needed
-        }
-    }
-
-    actual fun dispose() {
-        GeofenceOrchestratorHolder.orchestrator = null
-    }
-}
+import platform.CoreLocation.CLLocationManager
+import platform.CoreLocation.CLLocationManagerDelegate
+import platform.CoreLocation.CLCircularRegion
+import platform.CoreLocation.CLLocationCoordinate2D
+import platform.Foundation.NSDate
+import platform.Foundation.NSTimer
 
 class GeofenceOrchestratorImpl(
-    private val context: Context,
     private val repository: TouristSpotRepository,
     private val localDb: com.selfguide.database.LocalDatabase,
     private val connectivityService: ConnectivityService,
     private val audioDownloader: AudioDownloader,
     private val appSettings: AppSettingsStore,
-    private val notificationService: LocalNotifier = LocalNotifierImpl(context)
-) : GeofenceOrchestrator {
+    private val notificationService: LocalNotifier = LocalNotifierImpl()
+) : GeofenceOrchestrator, CLLocationManagerDelegate {
 
-    init {
-        GeofenceOrchestratorHolder.orchestrator = this
-    }
-
-    private val geofencingClient: GeofencingClient = LocationServices.getGeofencingClient(context)
+    private val locationManager = CLLocationManager()
     private val scope = CoroutineScope(Dispatchers.IO)
     private val _currentState = MutableStateFlow(
         GeofenceState(
@@ -66,9 +44,12 @@ class GeofenceOrchestratorImpl(
             lastPosition = Coordinates(0.0, 0.0)
         )
     )
-    private val dwellTimers = mutableMapOf<String, kotlinx.coroutines.Job>()
-    private val pendingGeofenceRequests = mutableMapOf<String, PendingIntent>()
+    private val dwellTimers = mutableMapOf<String, NSTimer>()
     private var syncJob: kotlinx.coroutines.Job? = null
+
+    init {
+        locationManager.delegate = this
+    }
 
     override suspend fun initialize(
         position: Coordinates,
@@ -78,7 +59,7 @@ class GeofenceOrchestratorImpl(
         return try {
             val points = repository.findNearbyPoints(userId, position.latitude, position.longitude, language)
                 .getOrElse { emptyList() }
-            val activePoints = points.filter { it.isActive }
+            val activePoints = points.filter { it.isActive }.take(19)
             val substitutePoints = points.filter { !it.isActive }
 
             _currentState.value = GeofenceState(
@@ -112,7 +93,7 @@ class GeofenceOrchestratorImpl(
                         offlineMode = true,
                         defaultVersion = version
                     )
-                    val now = System.currentTimeMillis().toString()
+                    val now = (NSDate().timeIntervalSince1970 * 1000).toLong().toString()
                     activePoints.forEach { point ->
                         if (version == AudioVersion.FAST) {
                             localDb.pontoLocalQueries.markQuickAudioCached(point.id, now)
@@ -125,7 +106,7 @@ class GeofenceOrchestratorImpl(
 
             result
         } catch (e: Exception) {
-            InitializationResult(success = false, registeredPoints = 0, error = e.message)
+            InitializationResult(success = false, registeredPoints = 0, error = e.message?.toString())
         }
     }
 
@@ -192,14 +173,13 @@ class GeofenceOrchestratorImpl(
     }
 
     override fun onGeofenceEnter(pointId: String) {
-        dwellTimers[pointId] = scope.launch {
-            delay(30_000)
+        dwellTimers[pointId] = NSTimer.scheduledTimerWithTimeInterval(30.0, repeats = false) {
             showLocalNotification(pointId)
         }
     }
 
     override fun onGeofenceExit(pointId: String) {
-        dwellTimers[pointId]?.cancel()
+        dwellTimers[pointId]?.invalidate()
         dwellTimers.remove(pointId)
     }
 
@@ -210,74 +190,32 @@ class GeofenceOrchestratorImpl(
     override val currentState: Flow<GeofenceState> = _currentState
 
     private fun registerNativeGeofences(points: List<TouristSpot>) {
-        val geofenceList = points.map { point ->
-            Geofence.Builder()
-                .setRequestId(point.id)
-                .setCircularRegion(
-                    point.latitude,
-                    point.longitude,
-                    point.triggerRadiusMeters.toFloat()
-                )
-                .setExpirationDuration(Geofence.NEVER_EXPIRE)
-                .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT)
-                .build()
+        points.forEach { point ->
+            val region = CLCircularRegion(
+                center = CLLocationCoordinate2D(point.latitude, point.longitude),
+                radius = point.triggerRadiusMeters.toDouble(),
+                identifier = point.id
+            )
+            region.notifyOnEntry = true
+            region.notifyOnExit = true
+            locationManager.startMonitoringForRegion(region)
         }
-
-        val geofencingRequest = GeofencingRequest.Builder()
-            .setInitialTrigger(Geofence.GEOFENCE_TRANSITION_ENTER)
-            .addGeofences(geofenceList)
-            .build()
-
-        val intent = Intent().setClassName("com.selfguide.android", "com.selfguide.android.GeofenceBroadcastReceiver")
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            0,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        geofencingClient.addGeofences(geofencingRequest, pendingIntent)
-            .addOnSuccessListener {
-                points.forEach { point ->
-                    pendingGeofenceRequests[point.id] = pendingIntent
-                }
-            }
     }
 
     private fun registerMacroGeofence(position: Coordinates) {
-        val macroGeofence = Geofence.Builder()
-            .setRequestId("MACRO_GEOFENCE")
-            .setCircularRegion(
-                position.latitude,
-                position.longitude,
-                1000f
-            )
-            .setExpirationDuration(Geofence.NEVER_EXPIRE)
-            .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_EXIT)
-            .build()
-
-        val geofencingRequest = GeofencingRequest.Builder()
-            .setInitialTrigger(Geofence.GEOFENCE_TRANSITION_EXIT)
-            .addGeofences(listOf(macroGeofence))
-            .build()
-
-        val intent = Intent().setClassName("com.selfguide.android", "com.selfguide.android.GeofenceBroadcastReceiver")
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            1,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val macroGeofence = CLCircularRegion(
+            center = CLLocationCoordinate2D(position.latitude, position.longitude),
+            radius = 1000.0,
+            identifier = "MACRO_GEOFENCE"
         )
-
-        geofencingClient.addGeofences(geofencingRequest, pendingIntent)
+        macroGeofence.notifyOnExit = true
+        locationManager.startMonitoringForRegion(macroGeofence)
     }
 
     private fun removeNativeGeofence(pointId: String) {
-        val pendingIntent = pendingGeofenceRequests[pointId]
-        if (pendingIntent != null) {
-            geofencingClient.removeGeofences(pendingIntent)
-            pendingGeofenceRequests.remove(pointId)
-        }
+        locationManager.monitoredRegions
+            .filter { it.identifier == pointId }
+            .forEach { locationManager.stopMonitoringForRegion(it) }
     }
 
     private fun showLocalNotification(pointId: String) {
@@ -289,6 +227,20 @@ class GeofenceOrchestratorImpl(
                 title = it.localizedTitle ?: it.name,
                 message = "Tap to listen to this place's story"
             )
+        }
+    }
+
+    override fun locationManager(manager: CLLocationManager, didEnterRegion region: platform.CoreLocation.CLRegion) {
+        val pointId = region.identifier
+        if (pointId != "MACRO_GEOFENCE") {
+            onGeofenceEnter(pointId)
+        }
+    }
+
+    override fun locationManager(manager: CLLocationManager, didExitRegion region: platform.CoreLocation.CLRegion) {
+        val pointId = region.identifier
+        if (pointId != "MACRO_GEOFENCE") {
+            onGeofenceExit(pointId)
         }
     }
 }

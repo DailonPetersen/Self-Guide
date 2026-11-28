@@ -1,6 +1,9 @@
-package com.selfguide.geofence
+package com.selfguide.domain.repository
 
-import com.selfguide.domain.model.TouristSpot
+import com.selfguide.domain.model.Coordinates
+import com.selfguide.domain.model.GeofenceState
+import com.selfguide.domain.model.InitializationResult
+import com.selfguide.domain.model.SubstitutionResult
 import kotlinx.coroutines.flow.Flow
 
 interface GeofenceOrchestrator {
@@ -29,24 +32,3 @@ interface GeofenceOrchestrator {
 
     val currentState: Flow<GeofenceState>
 }
-
-data class Coordinates(val latitude: Double, val longitude: Double)
-
-data class GeofenceState(
-    val activePoints: List<TouristSpot>,
-    val substitutePoints: List<TouristSpot>,
-    val pendingSync: List<String>,
-    val lastPosition: Coordinates
-)
-
-data class InitializationResult(
-    val success: Boolean,
-    val registeredPoints: Int,
-    val error: String? = null
-)
-
-data class SubstitutionResult(
-    val removedPointId: String,
-    val insertedPointId: String?,
-    val syncedRemotely: Boolean
-)

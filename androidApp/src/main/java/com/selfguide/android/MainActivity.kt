@@ -8,7 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import com.selfguide.presentation.navigation.AppNavigation
-import com.selfguide.geofence.GeofenceOrchestratorImpl
+import com.selfguide.domain.repository.GeofenceOrchestrator
 import com.selfguide.domain.repository.ReputationRepository
 import com.selfguide.di.AuthEventNotifier
 import com.selfguide.di.getKoinApplication
@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private lateinit var googleSignInLauncher: ActivityResultLauncher<android.content.Intent>
-    private lateinit var geofenceOrchestrator: GeofenceOrchestratorImpl
+    private lateinit var geofenceOrchestrator: GeofenceOrchestrator
     private lateinit var reputationRepository: ReputationRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
         initKoin(this)
 
         val koin = getKoinApplication().koin
-        geofenceOrchestrator = koin.get(GeofenceOrchestratorImpl::class)
+        geofenceOrchestrator = koin.get(GeofenceOrchestrator::class)
         reputationRepository = koin.get(ReputationRepository::class)
 
         CoroutineScope(Dispatchers.IO).launch {

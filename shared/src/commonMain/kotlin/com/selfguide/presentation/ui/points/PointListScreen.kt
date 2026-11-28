@@ -5,7 +5,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.selfguide.geofence.GeofenceOrchestrator
+import com.selfguide.domain.repository.GeofenceOrchestrator
 import com.selfguide.presentation.ads.AdmobBannerView
 import com.selfguide.presentation.ads.AdmobNativeAdCard
 import com.selfguide.presentation.strings.LocalStrings

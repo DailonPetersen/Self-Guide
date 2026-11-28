@@ -1,4 +1,4 @@
-package com.selfguide.geofence
+package com.selfguide.data.local
 
 import kotlinx.coroutines.flow.Flow
 

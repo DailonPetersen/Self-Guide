@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import com.selfguide.domain.usecase.GetCurrentUserUseCase
 import com.selfguide.domain.usecase.GetReputationUseCase
-import com.selfguide.geofence.GeofenceOrchestrator
+import com.selfguide.domain.repository.GeofenceOrchestrator
 import com.selfguide.presentation.ui.profile.ProfileScreen
 import com.selfguide.presentation.ui.profile.ProfileViewModel
 import com.selfguide.presentation.ui.points.PointDetailScreen

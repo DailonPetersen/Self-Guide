@@ -6,7 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.selfguide.domain.model.TouristSpot
-import com.selfguide.geofence.GeofenceOrchestrator
+import com.selfguide.domain.repository.GeofenceOrchestrator
 import com.selfguide.presentation.strings.LocalStrings
 
 @Composable
