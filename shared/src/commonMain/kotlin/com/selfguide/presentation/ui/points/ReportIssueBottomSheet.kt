@@ -7,6 +7,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.selfguide.presentation.strings.LocalStrings
+import kotlinx.coroutines.Dispatchers
 
 enum class ReportCategory(val label: String, val severity: String, val threshold: Int) {
     PERMANENTLY_CLOSED("Permanently closed", "critical", 1),
@@ -19,13 +20,23 @@ enum class ReportCategory(val label: String, val severity: String, val threshold
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReportIssueBottomSheet(
+    viewModel: ReportIssueViewModel,
     pointId: String,
     onDismiss: () -> Unit,
     onSubmit: (ReportCategory, String?) -> Unit
 ) {
     val strings = LocalStrings.current
-    var selectedCategory by remember { mutableStateOf<ReportCategory?>(null) }
-    var notes by remember { mutableStateOf("") }
+    // Immediate dispatch keeps the text field in step with what is being typed.
+    val uiState by viewModel.uiState.collectAsState(Dispatchers.Main.immediate)
+    val currentOnSubmit by rememberUpdatedState(onSubmit)
+
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is ReportIssueEffect.Submit -> currentOnSubmit(effect.category, effect.notes)
+            }
+        }
+    }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -47,8 +58,8 @@ fun ReportIssueBottomSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     RadioButton(
-                        selected = selectedCategory == category,
-                        onClick = { selectedCategory = category }
+                        selected = uiState.selectedCategory == category,
+                        onClick = { viewModel.onIntent(ReportIssueIntent.SelectCategory(category)) }
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
@@ -64,8 +75,8 @@ fun ReportIssueBottomSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             OutlinedTextField(
-                value = notes,
-                onValueChange = { notes = it },
+                value = uiState.notes,
+                onValueChange = { viewModel.onIntent(ReportIssueIntent.ChangeNotes(it)) },
                 label = { Text(strings.additionalNotes) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2
@@ -74,8 +85,8 @@ fun ReportIssueBottomSheet(
             Spacer(modifier = Modifier.height(24.dp))
 
             Button(
-                onClick = { onSubmit(selectedCategory!!, notes.ifBlank { null }) },
-                enabled = selectedCategory != null,
+                onClick = { viewModel.onIntent(ReportIssueIntent.Submit) },
+                enabled = uiState.selectedCategory != null,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(strings.sendReport)

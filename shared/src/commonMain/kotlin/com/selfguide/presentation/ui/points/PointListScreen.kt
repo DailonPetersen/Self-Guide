@@ -8,8 +8,6 @@ import androidx.compose.ui.unit.dp
 import com.selfguide.geofence.GeofenceOrchestrator
 import com.selfguide.presentation.ads.AdmobBannerView
 import com.selfguide.presentation.ads.AdmobNativeAdCard
-import com.selfguide.places.PlacesAutocompleteClient
-import com.selfguide.domain.repository.SuggestionRepository
 import com.selfguide.presentation.strings.LocalStrings
 
 @Composable
@@ -20,8 +18,7 @@ fun PointListScreen(
     isUserAuthenticated: Boolean = false,
     userId: String? = null,
     accessToken: String? = null,
-    placesClient: PlacesAutocompleteClient? = null,
-    suggestionRepository: SuggestionRepository? = null
+    suggestPlaceViewModelFactory: (() -> SuggestPlaceViewModel)? = null
 ) {
     val strings = LocalStrings.current
     var selectedTab by remember { mutableStateOf(0) }
@@ -49,10 +46,14 @@ fun PointListScreen(
         }
     }
 
-    if (showSuggestionSheet && placesClient != null && suggestionRepository != null) {
+    if (showSuggestionSheet && suggestPlaceViewModelFactory != null) {
+        // One ViewModel per opening, so the sheet always starts empty.
+        val suggestPlaceViewModel = remember { suggestPlaceViewModelFactory() }
+        DisposableEffect(suggestPlaceViewModel) {
+            onDispose { suggestPlaceViewModel.clear() }
+        }
         SuggestPlaceBottomSheet(
-            placesClient = placesClient,
-            suggestionRepository = suggestionRepository,
+            viewModel = suggestPlaceViewModel,
             userId = userId,
             accessToken = accessToken,
             onDismiss = { showSuggestionSheet = false }

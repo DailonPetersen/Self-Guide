@@ -5,6 +5,8 @@ import com.selfguide.presentation.ui.monetization.PaywallViewModel
 import com.selfguide.presentation.ui.onboarding.DownloadPreferencesViewModel
 import com.selfguide.presentation.ui.points.PointAudioPlayerViewModel
 import com.selfguide.presentation.ui.points.PointListViewModel
+import com.selfguide.presentation.ui.points.ReportIssueViewModel
+import com.selfguide.presentation.ui.points.SuggestPlaceViewModel
 import com.selfguide.presentation.ui.profile.ProfileViewModel
 import com.selfguide.presentation.ui.settings.SettingsCacheViewModel
 import org.koin.dsl.module
@@ -17,4 +19,6 @@ val presentationModule = module {
     factory { DownloadPreferencesViewModel(get()) }
     factory { PointAudioPlayerViewModel(get(), get()) }
     factory { PaywallViewModel() }
+    factory { ReportIssueViewModel() }
+    factory { SuggestPlaceViewModel(get(), get()) }
 }

@@ -58,9 +58,7 @@ fun AppNavigation.Content(
                 showAds = true,
                 isUserAuthenticated = false,
                 userId = null,
-                accessToken = null,
-                placesClient = null,
-                suggestionRepository = null
+                accessToken = null
             )
         }
         is AppNavigation.Screen.Map -> {
@@ -69,9 +67,7 @@ fun AppNavigation.Content(
                 showAds = true,
                 isUserAuthenticated = false,
                 userId = null,
-                accessToken = null,
-                placesClient = null,
-                suggestionRepository = null
+                accessToken = null
             )
         }
         is AppNavigation.Screen.Detail -> {

@@ -62,7 +62,13 @@ fun PointDetailScreen(
     }
 
     if (showReportSheet) {
+        // One ViewModel per opening, so the sheet always starts empty.
+        val reportViewModel = remember { ReportIssueViewModel() }
+        DisposableEffect(reportViewModel) {
+            onDispose { reportViewModel.clear() }
+        }
         ReportIssueBottomSheet(
+            viewModel = reportViewModel,
             pointId = point.id,
             onDismiss = { showReportSheet = false },
             onSubmit = { _, _ ->
