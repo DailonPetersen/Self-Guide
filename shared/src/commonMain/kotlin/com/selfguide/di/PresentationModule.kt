@@ -1,6 +1,7 @@
 package com.selfguide.di
 
 import com.selfguide.presentation.ui.auth.AuthViewModel
+import com.selfguide.presentation.ui.monetization.PaywallViewModel
 import com.selfguide.presentation.ui.onboarding.DownloadPreferencesViewModel
 import com.selfguide.presentation.ui.points.PointAudioPlayerViewModel
 import com.selfguide.presentation.ui.points.PointListViewModel
@@ -15,4 +16,5 @@ val presentationModule = module {
     factory { SettingsCacheViewModel(get(), get()) }
     factory { DownloadPreferencesViewModel(get()) }
     factory { PointAudioPlayerViewModel(get(), get()) }
+    factory { PaywallViewModel(get()) }
 }

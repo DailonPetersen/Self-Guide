@@ -1,4 +1,4 @@
-package com.selfguide.billing
+package com.selfguide.data.remote
 
 import android.app.Activity
 import android.content.Context
@@ -13,12 +13,14 @@ import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.queryProductDetails
+import com.selfguide.domain.model.ProductType
+import com.selfguide.domain.repository.BillingService
 import kotlinx.coroutines.flow.MutableStateFlow
-import com.selfguide.billing.ProductDetails as CommonProductDetails
+import com.selfguide.domain.model.ProductDetails as CommonProductDetails
 
-actual class BillingService(
+actual class BillingServiceImpl(
     private val context: Context
-) : PurchasesUpdatedListener {
+) : BillingService, PurchasesUpdatedListener {
 
     private val billingClient: BillingClient = BillingClient.newBuilder(context)
         .setListener(this)
@@ -47,7 +49,7 @@ actual class BillingService(
         })
     }
 
-    actual suspend fun getAvailableProducts(): List<CommonProductDetails> {
+    actual override suspend fun getAvailableProducts(): List<CommonProductDetails> {
         val params = QueryProductDetailsParams.newBuilder()
             .setProductList(
                 listOf(
@@ -69,7 +71,7 @@ actual class BillingService(
         return details.map { it.toCommon() }
     }
 
-    actual suspend fun startInAppPurchase(
+    actual override suspend fun startInAppPurchase(
         productId: String,
         onResult: (success: Boolean, error: String?) -> Unit
     ) {
@@ -102,7 +104,7 @@ actual class BillingService(
         }
     }
 
-    actual fun finalizePurchase(purchaseToken: String) {
+    actual override fun finalizePurchase(purchaseToken: String) {
         val params = AcknowledgePurchaseParams.newBuilder()
             .setPurchaseToken(purchaseToken)
             .build()
@@ -121,7 +123,7 @@ actual class BillingService(
         }
     }
 
-    actual fun dispose() {
+    actual override fun dispose() {
         billingClient.endConnection()
     }
 

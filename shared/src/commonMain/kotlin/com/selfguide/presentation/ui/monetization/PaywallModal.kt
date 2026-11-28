@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -14,21 +17,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.selfguide.presentation.strings.LocalStrings
 
-data class PurchaseSummary(
-    val totalPurchases: Int,
-    val purchasedCities: List<String>,
-    val hasLifetime: Boolean
-)
-
 @Composable
 fun PaywallModal(
+    viewModel: PaywallViewModel,
     purchaseSummary: PurchaseSummary,
     onDismiss: () -> Unit,
-    onUnlockCity: (String) -> Unit,
-    onUnlockLifetime: () -> Unit,
     onClose: () -> Unit
 ) {
     val strings = LocalStrings.current
+    val uiState by viewModel.uiState.collectAsState()
+    val summary = uiState.purchaseSummary
+    val onUnlockCity = { viewModel.onIntent(PaywallIntent.UnlockCity) }
+    val onUnlockLifetime = { viewModel.onIntent(PaywallIntent.UnlockLifetime) }
+
+    LaunchedEffect(viewModel, purchaseSummary) {
+        viewModel.onIntent(PaywallIntent.ShowSummary(purchaseSummary))
+    }
+
     Dialog(onDismissRequest = onDismiss) {
         Card(
             modifier = Modifier
@@ -59,9 +64,9 @@ fun PaywallModal(
                 ) {
                     Text(
                         text = when {
-                            purchaseSummary.hasLifetime -> strings.fullAccess
-                            purchaseSummary.totalPurchases >= 2 -> strings.specialOffer
-                            purchaseSummary.totalPurchases == 1 -> strings.lifetimePass
+                            summary.hasLifetime -> strings.fullAccess
+                            summary.totalPurchases >= 2 -> strings.specialOffer
+                            summary.totalPurchases == 1 -> strings.lifetimePass
                             else -> strings.unlockCityTitle
                         },
                         style = MaterialTheme.typography.headlineSmall,
@@ -75,13 +80,13 @@ fun PaywallModal(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 when {
-                    purchaseSummary.hasLifetime -> {
+                    summary.hasLifetime -> {
                         LifetimeContent(onUnlockLifetime = onUnlockLifetime)
                     }
-                    purchaseSummary.totalPurchases >= 2 -> {
+                    summary.totalPurchases >= 2 -> {
                         AggressiveUpgradeContent(onUnlockLifetime = onUnlockLifetime)
                     }
-                    purchaseSummary.totalPurchases == 1 -> {
+                    summary.totalPurchases == 1 -> {
                         SecondPurchaseContent(onUnlockLifetime = onUnlockLifetime)
                     }
                     else -> {
@@ -91,13 +96,22 @@ fun PaywallModal(
                         )
                     }
                 }
+
+                uiState.errorMessage?.let { message ->
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun NewUserContent(onUnlockCity: (String) -> Unit, onUnlockLifetime: () -> Unit) {
+private fun NewUserContent(onUnlockCity: () -> Unit, onUnlockLifetime: () -> Unit) {
     val strings = LocalStrings.current
     Text(
         text = strings.acquireCityDesc,
@@ -106,7 +120,7 @@ private fun NewUserContent(onUnlockCity: (String) -> Unit, onUnlockLifetime: () 
     )
     Spacer(modifier = Modifier.height(8.dp))
     Button(
-        onClick = { onUnlockCity("current_city") },
+        onClick = onUnlockCity,
         modifier = Modifier.fillMaxWidth(),
         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
     ) {

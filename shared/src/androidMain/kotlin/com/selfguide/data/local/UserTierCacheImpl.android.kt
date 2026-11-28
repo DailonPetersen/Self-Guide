@@ -1,10 +1,11 @@
-package com.selfguide.billing
+package com.selfguide.data.local
 
-import com.selfguide.data.local.AndroidPreferences
+import com.selfguide.domain.model.UserTier
+import com.selfguide.domain.repository.UserTierCache
 
-actual class UserTierCache {
+actual class UserTierCacheImpl actual constructor() : UserTierCache {
 
-    actual suspend fun getTier(userId: String, cityId: String?): UserTier? {
+    actual override suspend fun getTier(userId: String, cityId: String?): UserTier? {
         val key = if (cityId != null) {
             "tier_${userId}_${cityId}"
         } else {
@@ -19,7 +20,7 @@ actual class UserTierCache {
         }
     }
 
-    actual suspend fun setTier(userId: String, cityId: String?, tier: UserTier) {
+    actual override suspend fun setTier(userId: String, cityId: String?, tier: UserTier) {
         val key = if (cityId != null) {
             "tier_${userId}_${cityId}"
         } else {
@@ -30,7 +31,7 @@ actual class UserTierCache {
         prefs.edit().putString(key, json).apply()
     }
 
-    actual suspend fun invalidate(userId: String) {
+    actual override suspend fun invalidate(userId: String) {
         val prefs = AndroidPreferences.getPrefs()
         val keysToRemove = prefs.all.keys.filter { it.startsWith("tier_${userId}") }
         val editor = prefs.edit()
@@ -38,7 +39,7 @@ actual class UserTierCache {
         editor.apply()
     }
 
-    actual suspend fun invalidateAll() {
+    actual override suspend fun invalidateAll() {
         val prefs = AndroidPreferences.getPrefs()
         val keysToRemove = prefs.all.keys.filter { it.startsWith("tier_") }
         val editor = prefs.edit()
