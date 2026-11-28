@@ -9,22 +9,22 @@ class TouristSpotLocalDataSourceImpl(
 ) : TouristSpotLocalDataSource {
 
     override fun getActivePoints(): List<TouristSpot> =
-        localDb?.pontoLocalQueries?.pontosAtivos()?.executeAsList()?.map { it.toDomain() } ?: emptyList()
+        localDb?.pontoLocalQueries?.activePoints()?.executeAsList()?.map { it.toDomain() } ?: emptyList()
 
     override fun getSubstitutePoints(): List<TouristSpot> =
-        localDb?.pontoLocalQueries?.substitutos()?.executeAsList()?.map { it.toDomain() } ?: emptyList()
+        localDb?.pontoLocalQueries?.substitutes()?.executeAsList()?.map { it.toDomain() } ?: emptyList()
 
     override fun getLocalContentHashes(): List<Pair<String, String>> =
-        localDb?.pontoLocalQueries?.conteudoLocal()?.executeAsList()?.map { it.id to it.content_hash } ?: emptyList()
+        localDb?.pontoLocalQueries?.localContent()?.executeAsList()?.map { it.id to it.content_hash } ?: emptyList()
 
     override fun invalidateByHash(pointId: String, newHash: String) {
-        localDb?.pontoLocalQueries?.invalidarPorHash(pontoId = pointId, novoHash = newHash)
+        localDb?.pontoLocalQueries?.invalidateByHash(pontoId = pointId, novoHash = newHash)
     }
 
     override fun getPendingSyncPointIds(): List<String> =
-        localDb?.pontoLocalQueries?.pendentesSincronizacao()?.executeAsList()?.map { it.id } ?: emptyList()
+        localDb?.pontoLocalQueries?.pendingSync()?.executeAsList()?.map { it.id } ?: emptyList()
 
     override fun markSynced(pointId: String) {
-        localDb?.pontoLocalQueries?.marcarSincronizado(pointId)
+        localDb?.pontoLocalQueries?.markSynced(pointId)
     }
 }

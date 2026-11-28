@@ -92,9 +92,9 @@ class GeofenceOrchestratorImpl(
                     val now = (NSDate().timeIntervalSince1970 * 1000).toLong().toString()
                     activePoints.forEach { point ->
                         if (version == AudioVersion.FAST) {
-                            localDb.pontoLocalQueries.marcarAudioRapidoCacheado(point.id, now)
+                            localDb.pontoLocalQueries.markQuickAudioCached(point.id, now)
                         } else {
-                            localDb.pontoLocalQueries.marcarAudioCompletoCacheado(point.id, now)
+                            localDb.pontoLocalQueries.markFullAudioCached(point.id, now)
                         }
                     }
                 }
@@ -110,12 +110,12 @@ class GeofenceOrchestratorImpl(
         val consumedPoint = _currentState.value.activePoints.find { it.id == pointId }
         val releasedRank = consumedPoint?.rank?.toInt() ?: 0
 
-        localDb.pontoLocalQueries.marcarConsumido(pointId)
+        localDb.pontoLocalQueries.markConsumed(pointId)
 
-        val nextSubstituteEntity = localDb.pontoLocalQueries.proximoSubstituto().executeAsOneOrNull()
+        val nextSubstituteEntity = localDb.pontoLocalQueries.nextSubstitute().executeAsOneOrNull()
         val promotedSubstitute: TouristSpot? = if (nextSubstituteEntity != null) {
-            localDb.pontoLocalQueries.moverSubstitutoParaAtivo(releasedRank.toLong(), nextSubstituteEntity.id)
-            val updatedSubstitute = localDb.pontoLocalQueries.pontosAtivos()
+            localDb.pontoLocalQueries.moveSubstituteToActive(releasedRank.toLong(), nextSubstituteEntity.id)
+            val updatedSubstitute = localDb.pontoLocalQueries.activePoints()
                 .executeAsList()
                 .first { it.id == nextSubstituteEntity.id }
             val point = updatedSubstitute.toDomain()

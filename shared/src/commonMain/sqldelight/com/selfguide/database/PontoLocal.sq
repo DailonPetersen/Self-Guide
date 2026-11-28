@@ -23,39 +23,39 @@ CREATE TABLE PontoLocal (
     data_cache TEXT NOT NULL
 );
 
-pontosAtivos:
+activePoints:
 SELECT * FROM PontoLocal WHERE is_ativo = 1 ORDER BY rank ASC;
 
-substitutos:
+substitutes:
 SELECT * FROM PontoLocal WHERE is_ativo = 0 ORDER BY rank ASC LIMIT 5;
 
-proximoSubstituto:
+nextSubstitute:
 SELECT * FROM PontoLocal WHERE is_ativo = 0 ORDER BY rank ASC LIMIT 1;
 
-pendentesSincronizacao:
+pendingSync:
 SELECT * FROM PontoLocal WHERE pendente_sync = 1;
 
-marcarConsumido:
+markConsumed:
 UPDATE PontoLocal SET status_consumo = 'consumido', pendente_sync = 1 WHERE id = :id;
 
-moverSubstitutoParaAtivo:
+moveSubstituteToActive:
 UPDATE PontoLocal SET is_ativo = 1, rank = :rank WHERE id = :id;
 
-marcarSincronizado:
+markSynced:
 UPDATE PontoLocal SET pendente_sync = 0 WHERE id = :id;
 
-deletarPontosInativos:
+deleteInactivePoints:
 DELETE FROM PontoLocal WHERE is_ativo = 0 AND rank > :maxRank;
 
-conteudoLocal:
+localContent:
 SELECT id, content_hash FROM PontoLocal WHERE is_ativo = 1 OR rank <= 25;
 
-invalidarPorHash:
+invalidateByHash:
 UPDATE PontoLocal SET content_hash = :novoHash WHERE id = :pontoId;
 
-marcarAudioRapidoCacheado:
+markQuickAudioCached:
 UPDATE PontoLocal SET audio_rapido_cached = 1, data_cache = :dataCache WHERE id = :id;
 
-marcarAudioCompletoCacheado:
+markFullAudioCached:
 UPDATE PontoLocal SET audio_completo_cached = 1, data_cache = :dataCache WHERE id = :id;
 

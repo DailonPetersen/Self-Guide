@@ -44,38 +44,38 @@ CREATE TABLE historico_usuario_local (
 );
 
 -- Queries
-selectAllPontos:
+selectAllPoints:
 SELECT * FROM ponto_turistico_local WHERE ativo = 1;
 
-selectPontoById:
+selectPointById:
 SELECT * FROM ponto_turistico_local WHERE id = :id;
 
-selectPontoByPlaceId:
+selectPointByPlaceId:
 SELECT * FROM ponto_turistico_local WHERE place_id = :placeId;
 
-selectAllConteudoByPontoIdAndIdioma:
+selectAllContentByPointIdAndLanguage:
 SELECT * FROM conteudo_midia_local WHERE ponto_id = :pontoId AND idioma = :idioma;
 
-selectAllConteudoByPontoId:
+selectAllContentByPointId:
 SELECT * FROM conteudo_midia_local WHERE ponto_id = :pontoId;
 
-selectAllContextoByPontoId:
+selectAllContextByPointId:
 SELECT * FROM contexto_local WHERE ponto_id = :pontoId;
 
-selectHistoricoByUsuarioId:
+selectHistoryByUserId:
 SELECT * FROM historico_usuario_local WHERE usuario_id = :usuarioId AND status_consumo = :status;
 
-selectHistoricoByUsuarioAndPonto:
+selectHistoryByUserAndPoint:
 SELECT * FROM historico_usuario_local WHERE usuario_id = :usuarioId AND ponto_id = :pontoId;
 
-deleteAllPontos:
+deleteAllPoints:
 DELETE FROM ponto_turistico_local;
 
-deleteAllConteudo:
+deleteAllContent:
 DELETE FROM conteudo_midia_local;
 
-deleteAllContexto:
+deleteAllContext:
 DELETE FROM contexto_local;
 
-deleteAllHistorico:
+deleteAllHistory:
 DELETE FROM historico_usuario_local;
