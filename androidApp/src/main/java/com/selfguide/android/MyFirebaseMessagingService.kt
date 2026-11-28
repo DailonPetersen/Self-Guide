@@ -3,12 +3,14 @@ package com.selfguide.android
 import android.util.Log
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import com.selfguide.notification.LocalNotificationService
-import com.selfguide.notification.PushTokenStorage
+import com.selfguide.data.local.LocalNotifierImpl
+import com.selfguide.data.local.PushTokenStorageImpl
+import com.selfguide.domain.repository.LocalNotifier
+import com.selfguide.domain.repository.PushTokenStorage
 
 class MyFirebaseMessagingService : FirebaseMessagingService() {
 
-    private val pushTokenStorage = PushTokenStorage()
+    private val pushTokenStorage: PushTokenStorage = PushTokenStorageImpl()
 
     override fun onNewToken(token: String) {
         Log.d(TAG, "Novo token FCM: $token")
@@ -34,7 +36,8 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
             mensagem
         }
 
-        LocalNotificationService(applicationContext).showLocalNotification(
+        val notifier: LocalNotifier = LocalNotifierImpl(applicationContext)
+        notifier.showLocalNotification(
             pointId = pontoId ?: "geral",
             title = titulo,
             message = notificationMessage

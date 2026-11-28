@@ -1,4 +1,4 @@
-package com.selfguide.notification
+package com.selfguide.data.local
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,13 +7,14 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import com.selfguide.domain.repository.LocalNotifier
 
-actual class LocalNotificationService(private val context: Context) {
+actual class LocalNotifierImpl(private val context: Context) : LocalNotifier {
 
     private val channelId = "ponto_turistico_cerca"
     private val notificationIdPrefix = "ponto_"
 
-    actual fun showLocalNotification(pointId: String, title: String, message: String) {
+    actual override fun showLocalNotification(pointId: String, title: String, message: String) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val notificationId = pointId.hashCode()
 

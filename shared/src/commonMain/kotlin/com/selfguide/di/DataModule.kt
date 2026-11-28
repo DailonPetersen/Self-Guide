@@ -20,11 +20,9 @@ import com.selfguide.domain.repository.AuthRepository
 import com.selfguide.domain.repository.ReputationRepository
 import com.selfguide.domain.repository.SuggestionRepository
 import com.selfguide.domain.repository.TouristSpotRepository
-import com.selfguide.notification.PushTokenStorage
 import org.koin.dsl.module
 
 val dataModule = module {
-    single { PushTokenStorage() }
     single<AudioFileLocator> { AudioFileLocatorImpl() }
 
     single<TouristSpotRemoteDataSource> { TouristSpotRemoteDataSourceImpl(get(), get()) }

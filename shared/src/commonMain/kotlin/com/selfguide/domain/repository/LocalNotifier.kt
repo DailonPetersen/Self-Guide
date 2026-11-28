@@ -1,5 +1,6 @@
-package com.selfguide.notification
+package com.selfguide.domain.repository
 
-expect class LocalNotificationService {
+interface LocalNotifier {
+
     fun showLocalNotification(pointId: String, title: String, message: String)
 }

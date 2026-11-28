@@ -1,10 +1,10 @@
-package com.selfguide.notification
+package com.selfguide.data.local
 
-import com.selfguide.data.local.AndroidPreferences
+import com.selfguide.domain.repository.PushTokenStorage
 
-actual class PushTokenStorage {
+actual class PushTokenStorageImpl actual constructor() : PushTokenStorage {
 
-    actual fun savePendingToken(token: String, platform: String) {
+    actual override fun savePendingToken(token: String, platform: String) {
         val prefs = AndroidPreferences.getPrefs()
         prefs.edit()
             .putString("pending_push_token", token)
@@ -12,14 +12,14 @@ actual class PushTokenStorage {
             .apply()
     }
 
-    actual fun getPendingToken(): Pair<String, String>? {
+    actual override fun getPendingToken(): Pair<String, String>? {
         val prefs = AndroidPreferences.getPrefs()
         val token = prefs.getString("pending_push_token", null) ?: return null
         val platform = prefs.getString("pending_push_platform", null) ?: return null
         return Pair(token, platform)
     }
 
-    actual fun clearPendingToken() {
+    actual override fun clearPendingToken() {
         val prefs = AndroidPreferences.getPrefs()
         prefs.edit()
             .remove("pending_push_token")

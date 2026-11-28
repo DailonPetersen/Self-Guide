@@ -1,13 +1,14 @@
-package com.selfguide.notification
+package com.selfguide.data.local
 
+import com.selfguide.domain.repository.LocalNotifier
 import platform.Foundation.NSUUID
 import platform.UserNotifications.UNMutableNotificationContent
 import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNUserNotificationCenter
 
-actual class LocalNotificationService {
+actual class LocalNotifierImpl : LocalNotifier {
 
-    actual fun showLocalNotification(pointId: String, title: String, message: String) {
+    actual override fun showLocalNotification(pointId: String, title: String, message: String) {
         val center = UNUserNotificationCenter.currentNotificationCenter
         val content = UNMutableNotificationContent().apply {
             this.title = title

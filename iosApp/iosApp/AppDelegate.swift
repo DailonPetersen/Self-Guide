@@ -39,7 +39,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         let token = tokenParts.joined()
         print("Token APNs registrado: \(token)")
 
-        let storage = PushTokenStorage()
+        let storage = PushTokenStorageImpl()
         storage.savePendingToken(token, "ios")
     }
 

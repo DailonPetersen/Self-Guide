@@ -10,7 +10,8 @@ import com.google.android.gms.location.GeofencingRequest
 import com.selfguide.domain.model.TouristSpot
 import com.selfguide.domain.repository.TouristSpotRepository
 import com.selfguide.data.mapper.toDomain
-import com.selfguide.notification.LocalNotificationService
+import com.selfguide.data.local.LocalNotifierImpl
+import com.selfguide.domain.repository.LocalNotifier
 import com.selfguide.geofence.ConnectivityService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.Flow
@@ -48,7 +49,7 @@ class GeofenceOrchestratorImpl(
     private val connectivityService: ConnectivityService,
     private val audioDownloader: AudioDownloader,
     private val appSettings: AppSettingsStore,
-    private val notificationService: LocalNotificationService = LocalNotificationService(context)
+    private val notificationService: LocalNotifier = LocalNotifierImpl(context)
 ) : GeofenceOrchestrator {
 
     init {

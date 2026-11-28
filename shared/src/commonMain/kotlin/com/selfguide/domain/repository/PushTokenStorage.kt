@@ -1,8 +1,10 @@
-package com.selfguide.notification
+package com.selfguide.domain.repository
 
-expect class PushTokenStorage {
-    constructor()
+interface PushTokenStorage {
+
     fun savePendingToken(token: String, platform: String)
+
     fun getPendingToken(): Pair<String, String>?
+
     fun clearPendingToken()
 }

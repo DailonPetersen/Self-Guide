@@ -4,6 +4,8 @@ import app.cash.sqldelight.driver.native.NativeSqliteDriver
 import com.selfguide.data.local.AppSettingsStoreImpl
 import com.selfguide.data.local.AudioDownloadManagerImpl
 import com.selfguide.data.local.AudioPlayerServiceImpl
+import com.selfguide.data.local.LocalNotifierImpl
+import com.selfguide.data.local.PushTokenStorageImpl
 import com.selfguide.data.local.SessionStorageImpl
 import com.selfguide.data.remote.SupabaseConfig
 import com.selfguide.data.remote.SupabaseProvider
@@ -13,10 +15,11 @@ import com.selfguide.domain.repository.AppSettingsStore
 import com.selfguide.domain.repository.AudioCacheManager
 import com.selfguide.domain.repository.AudioDownloader
 import com.selfguide.domain.repository.AudioPlayerService
+import com.selfguide.domain.repository.LocalNotifier
+import com.selfguide.domain.repository.PushTokenStorage
 import com.selfguide.domain.repository.SessionStorage
 import com.selfguide.geofence.ConnectivityService
 import com.selfguide.geofence.GeofenceOrchestratorImpl
-import com.selfguide.notification.LocalNotificationService
 import org.koin.dsl.module
 
 val platformModule = module {
@@ -30,7 +33,8 @@ val platformModule = module {
     }
     single { ConnectivityService() }
     single<AppSettingsStore> { AppSettingsStoreImpl() }
-    single { LocalNotificationService() }
+    single<LocalNotifier> { LocalNotifierImpl() }
+    single<PushTokenStorage> { PushTokenStorageImpl() }
     single { GeofenceOrchestratorImpl(get(), get(), get(), get(), get(), get()) }
     factory<AudioPlayerService> { AudioPlayerServiceImpl() }
     single { AudioDownloadManagerImpl() }

@@ -2,7 +2,7 @@ package com.selfguide.data.remote
 
 import com.selfguide.domain.model.AuthSession
 import com.selfguide.domain.model.AuthUser
-import com.selfguide.notification.PushTokenStorage
+import com.selfguide.domain.repository.PushTokenStorage
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.Apple
 import io.github.jan.supabase.auth.providers.Google
