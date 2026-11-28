@@ -96,9 +96,9 @@ class GeofenceOrchestratorImpl(
                     val now = (NSDate().timeIntervalSince1970 * 1000).toLong().toString()
                     activePoints.forEach { point ->
                         if (version == AudioVersion.FAST) {
-                            localDb.pontoLocalQueries.markQuickAudioCached(point.id, now)
+                            localDb.pontoLocalQueries.markQuickAudioCached(cachedAt = now, id = point.id)
                         } else {
-                            localDb.pontoLocalQueries.markFullAudioCached(point.id, now)
+                            localDb.pontoLocalQueries.markFullAudioCached(cachedAt = now, id = point.id)
                         }
                     }
                 }
