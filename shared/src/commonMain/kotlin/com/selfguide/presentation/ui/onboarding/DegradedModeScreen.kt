@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.selfguide.strings.LocalStrings
+import com.selfguide.presentation.strings.LocalStrings
 
 @Composable
 fun DegradedModeScreen(

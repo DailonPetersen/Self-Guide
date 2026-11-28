@@ -11,7 +11,7 @@ import com.selfguide.audio.AudioPlayerService
 import com.selfguide.audio.AudioState
 import com.selfguide.audio.getAudioFilePath
 import com.selfguide.domain.model.TouristSpot
-import com.selfguide.strings.LocalStrings
+import com.selfguide.presentation.strings.LocalStrings
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
@@ -154,7 +154,7 @@ private fun AudioPlayerSection(
     currentPosition: Long,
     duration: Long,
     sliderPosition: Float,
-    strings: com.selfguide.strings.SelfGuideStrings,
+    strings: com.selfguide.presentation.strings.SelfGuideStrings,
     onDownloadClick: () -> Unit,
     onPlayClick: () -> Unit,
     onPauseClick: () -> Unit,

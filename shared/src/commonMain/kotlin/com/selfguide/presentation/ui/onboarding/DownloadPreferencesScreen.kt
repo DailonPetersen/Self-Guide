@@ -21,7 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.selfguide.audio.AudioVersion
 import com.selfguide.audio.DownloadMode
-import com.selfguide.strings.LocalStrings
+import com.selfguide.presentation.strings.LocalStrings
 
 @Composable
 fun DownloadPreferencesScreen(

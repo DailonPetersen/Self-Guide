@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.selfguide.audio.AudioDownloadManager
 import com.selfguide.audio.DownloadStatus
-import com.selfguide.strings.LocalStrings
+import com.selfguide.presentation.strings.LocalStrings
 import kotlinx.coroutines.launch
 
 @Composable

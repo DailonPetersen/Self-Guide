@@ -12,8 +12,8 @@ import com.selfguide.domain.model.Badge
 import com.selfguide.domain.model.UserReputation
 import com.selfguide.domain.repository.AuthRepository
 import com.selfguide.domain.repository.ReputationRepository
-import com.selfguide.strings.LocalStrings
-import com.selfguide.strings.SelfGuideStrings
+import com.selfguide.presentation.strings.LocalStrings
+import com.selfguide.presentation.strings.SelfGuideStrings
 import kotlinx.coroutines.launch
 
 data class UserProfile(

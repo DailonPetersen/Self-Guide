@@ -1,4 +1,4 @@
-package com.selfguide.navigation
+package com.selfguide.presentation.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState

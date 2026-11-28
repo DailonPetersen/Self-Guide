@@ -1,4 +1,4 @@
-package com.selfguide.ads
+package com.selfguide.presentation.ads
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier

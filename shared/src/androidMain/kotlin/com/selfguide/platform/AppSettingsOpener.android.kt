@@ -1,4 +1,4 @@
-package com.selfguide.util
+package com.selfguide.platform
 
 import android.app.NotificationChannel
 import android.app.NotificationManager

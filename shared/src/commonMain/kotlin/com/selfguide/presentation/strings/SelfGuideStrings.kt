@@ -1,4 +1,4 @@
-package com.selfguide.strings
+package com.selfguide.presentation.strings
 
 interface SelfGuideStrings {
     val appName: String

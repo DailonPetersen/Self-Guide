@@ -7,7 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import com.selfguide.navigation.AppNavigation
+import com.selfguide.presentation.navigation.AppNavigation
 import com.selfguide.geofence.GeofenceOrchestratorImpl
 import com.selfguide.domain.repository.ReputationRepository
 import com.selfguide.di.AuthEventNotifier

@@ -1,4 +1,4 @@
-package com.selfguide.strings
+package com.selfguide.presentation.strings
 
 object EnSelfGuideStrings : SelfGuideStrings {
     override val appName: String = "SelfGuide"

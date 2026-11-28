@@ -14,7 +14,7 @@ import com.selfguide.places.PlaceSuggestion
 import com.selfguide.places.PlacesAutocompleteClient
 import com.selfguide.domain.repository.SuggestionRepository
 import com.selfguide.domain.repository.SuggestionResult
-import com.selfguide.strings.LocalStrings
+import com.selfguide.presentation.strings.LocalStrings
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)

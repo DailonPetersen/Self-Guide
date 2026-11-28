@@ -1,4 +1,4 @@
-package com.selfguide.strings
+package com.selfguide.presentation.strings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState

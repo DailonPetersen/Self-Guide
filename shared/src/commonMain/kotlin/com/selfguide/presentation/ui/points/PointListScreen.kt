@@ -6,11 +6,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.selfguide.geofence.GeofenceOrchestrator
-import com.selfguide.ads.AdmobBannerView
-import com.selfguide.ads.AdmobNativeAdCard
+import com.selfguide.presentation.ads.AdmobBannerView
+import com.selfguide.presentation.ads.AdmobNativeAdCard
 import com.selfguide.places.PlacesAutocompleteClient
 import com.selfguide.domain.repository.SuggestionRepository
-import com.selfguide.strings.LocalStrings
+import com.selfguide.presentation.strings.LocalStrings
 
 @Composable
 fun PointListScreen(
@@ -61,7 +61,7 @@ fun PointListScreen(
 }
 
 @Composable
-private fun ListContent(strings: com.selfguide.strings.SelfGuideStrings, showAds: Boolean) {
+private fun ListContent(strings: com.selfguide.presentation.strings.SelfGuideStrings, showAds: Boolean) {
     Column(modifier = Modifier.padding(16.dp)) {
         Text(
             strings.listTitle,
@@ -78,7 +78,7 @@ private fun ListContent(strings: com.selfguide.strings.SelfGuideStrings, showAds
 }
 
 @Composable
-private fun MapContent(strings: com.selfguide.strings.SelfGuideStrings) {
+private fun MapContent(strings: com.selfguide.presentation.strings.SelfGuideStrings) {
     Box(modifier = Modifier.fillMaxSize()) {
         Text(
             strings.mapPlaceholder,

@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.selfguide.domain.model.TouristSpot
 import com.selfguide.geofence.GeofenceOrchestrator
-import com.selfguide.strings.LocalStrings
+import com.selfguide.presentation.strings.LocalStrings
 
 @Composable
 fun PointDetailScreen(

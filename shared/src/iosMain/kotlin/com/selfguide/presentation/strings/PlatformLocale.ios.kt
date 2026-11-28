@@ -1,4 +1,4 @@
-package com.selfguide.strings
+package com.selfguide.presentation.strings
 
 import platform.Foundation.NSLocale
 import platform.Foundation.NSLocaleLanguageCode

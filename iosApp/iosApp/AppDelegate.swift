@@ -1,7 +1,7 @@
 import UIKit
 import UserNotifications
 import Shared
-import com.selfguide.navigation.AppNavigation
+import com.selfguide.presentation.navigation.AppNavigation
 
 class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
 

@@ -1,4 +1,4 @@
-package com.selfguide.ads
+package com.selfguide.presentation.ads
 
 import android.widget.FrameLayout
 import androidx.compose.runtime.Composable

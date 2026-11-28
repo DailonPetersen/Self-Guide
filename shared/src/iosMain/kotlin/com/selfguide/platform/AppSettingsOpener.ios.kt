@@ -1,4 +1,4 @@
-package com.selfguide.util
+package com.selfguide.platform
 
 import platform.UIKit.UIApplication
 import platform.Foundation.NSURL

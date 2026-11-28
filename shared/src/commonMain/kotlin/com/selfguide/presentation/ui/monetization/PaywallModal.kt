@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import com.selfguide.strings.LocalStrings
+import com.selfguide.presentation.strings.LocalStrings
 
 data class PurchaseSummary(
     val totalPurchases: Int,
