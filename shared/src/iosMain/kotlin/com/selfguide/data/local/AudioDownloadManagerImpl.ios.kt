@@ -1,26 +1,33 @@
-package com.selfguide.audio
+package com.selfguide.data.local
 
+import com.selfguide.domain.model.AudioVersion
+import com.selfguide.domain.model.DownloadProgress
+import com.selfguide.domain.model.DownloadStatus
 import com.selfguide.domain.model.TouristSpot
+import com.selfguide.domain.repository.AudioCacheManager
+import com.selfguide.domain.repository.AudioDownloader
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSNumber
+import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLSession
 import platform.Foundation.NSURLSessionConfiguration
-import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSUserDomainMask
-import platform.Foundation.NSSearchPathForDirectoriesInDomains
-import platform.Foundation.NSNumber
-import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
 
-actual class AudioDownloadManager {
+actual class AudioDownloadManagerImpl actual constructor() : AudioDownloader, AudioCacheManager {
     private val _downloadProgress = MutableStateFlow(DownloadProgress(0, 0, DownloadStatus.Idle))
-    actual val downloadProgress: MutableStateFlow<DownloadProgress> = _downloadProgress
+    actual override val downloadProgress: StateFlow<DownloadProgress> = _downloadProgress.asStateFlow()
 
     private val _cacheSizeMb = MutableStateFlow(0.0)
-    actual val cacheSizeMb: Flow<Double> = _cacheSizeMb
+    actual override val cacheSizeMb: Flow<Double> = _cacheSizeMb
 
     private val fileManager = NSFileManager.defaultManager
 
@@ -46,7 +53,7 @@ actual class AudioDownloadManager {
         return audioDirURL
     }
 
-    actual suspend fun startDownloadForPoints(
+    actual override suspend fun startDownloadForPoints(
         points: List<TouristSpot>,
         offlineMode: Boolean,
         defaultVersion: AudioVersion
@@ -115,7 +122,7 @@ actual class AudioDownloadManager {
         updateCacheSize()
     }
 
-    actual suspend fun clearCache() {
+    actual override suspend fun clearCache() {
         _downloadProgress.update { DownloadProgress(0, 0, DownloadStatus.Cleaning) }
 
         val audioDirURL = getAudioDirectory()
@@ -129,7 +136,7 @@ actual class AudioDownloadManager {
         _cacheSizeMb.update { 0.0 }
     }
 
-    actual suspend fun deleteRemovedAudios(
+    actual override suspend fun deleteRemovedAudios(
         previousPoints: List<String>,
         newPoints: List<String>
     ) {

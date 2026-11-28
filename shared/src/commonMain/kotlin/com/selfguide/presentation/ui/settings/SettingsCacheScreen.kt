@@ -8,24 +8,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.selfguide.audio.AudioDownloadManager
-import com.selfguide.audio.DownloadStatus
+import com.selfguide.domain.model.DownloadStatus
 import com.selfguide.presentation.strings.LocalStrings
-import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsCacheScreen(
-    downloadManager: AudioDownloadManager,
+    viewModel: SettingsCacheViewModel,
     modifier: Modifier = Modifier
 ) {
     val strings = LocalStrings.current
-    val progress by downloadManager.downloadProgress.collectAsState()
-    val cacheSizeMb by downloadManager.cacheSizeMb.collectAsState(initial = 0.0)
-    val scope = rememberCoroutineScope()
+    val uiState by viewModel.uiState.collectAsState()
+    val progress = uiState.downloadProgress
+    val cacheSizeMb = uiState.cacheSizeMb
 
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
@@ -48,11 +44,7 @@ fun SettingsCacheScreen(
         if (cacheSizeMb > 0) {
             Spacer(modifier = Modifier.height(16.dp))
             OutlinedButton(
-                onClick = {
-                    scope.launch {
-                        downloadManager.clearCache()
-                    }
-                },
+                onClick = { viewModel.onIntent(SettingsCacheIntent.ClearCache) },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(strings.clearCache)

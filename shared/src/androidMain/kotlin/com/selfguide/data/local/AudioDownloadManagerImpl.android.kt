@@ -1,33 +1,38 @@
-package com.selfguide.audio
+package com.selfguide.data.local
 
 import android.app.DownloadManager
 import android.content.Context
 import android.net.Uri
 import android.os.Build
 import androidx.annotation.RequiresApi
+import com.selfguide.domain.model.AudioVersion
+import com.selfguide.domain.model.DownloadProgress
+import com.selfguide.domain.model.DownloadStatus
 import com.selfguide.domain.model.TouristSpot
+import com.selfguide.domain.repository.AudioCacheManager
+import com.selfguide.domain.repository.AudioDownloader
+import java.io.File
+import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import java.io.File
-import kotlin.coroutines.resume
 
-import com.selfguide.data.local.AndroidPreferences
-
-actual class AudioDownloadManager(private val context: Context) {
+actual class AudioDownloadManagerImpl(private val context: Context) : AudioDownloader, AudioCacheManager {
     actual constructor() : this(AndroidPreferences.getContext()!!)
     private val _downloadProgress = MutableStateFlow(DownloadProgress(0, 0, DownloadStatus.Idle))
-    actual val downloadProgress: MutableStateFlow<DownloadProgress> = _downloadProgress
+    actual override val downloadProgress: StateFlow<DownloadProgress> = _downloadProgress.asStateFlow()
 
     private val _cacheSizeMb = MutableStateFlow(0.0)
-    actual val cacheSizeMb: Flow<Double> = _cacheSizeMb
+    actual override val cacheSizeMb: Flow<Double> = _cacheSizeMb
 
     @RequiresApi(Build.VERSION_CODES.HONEYCOMB)
-    actual suspend fun startDownloadForPoints(
+    actual override suspend fun startDownloadForPoints(
         points: List<TouristSpot>,
         offlineMode: Boolean,
         defaultVersion: AudioVersion
@@ -123,7 +128,7 @@ actual class AudioDownloadManager(private val context: Context) {
     }
 
     @RequiresApi(Build.VERSION_CODES.FROYO)
-    actual suspend fun clearCache() {
+    actual override suspend fun clearCache() {
         _downloadProgress.update { DownloadProgress(0, 0, DownloadStatus.Cleaning) }
 
         val audioDir = File(context.getExternalFilesDir(null), "audio")
@@ -136,7 +141,7 @@ actual class AudioDownloadManager(private val context: Context) {
     }
 
     @RequiresApi(Build.VERSION_CODES.FROYO)
-    actual suspend fun deleteRemovedAudios(
+    actual override suspend fun deleteRemovedAudios(
         previousPoints: List<String>,
         newPoints: List<String>
     ) {

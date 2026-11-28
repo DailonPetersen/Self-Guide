@@ -1,7 +1,11 @@
-package com.selfguide.audio
+package com.selfguide.data.local
 
 import android.content.Context
 import android.media.MediaPlayer
+import com.selfguide.domain.model.AudioState
+import com.selfguide.domain.repository.AudioPlayerService
+import java.io.File
+import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -10,18 +14,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import java.io.File
-import kotlin.coroutines.resume
 
-import com.selfguide.data.local.AndroidPreferences
-
-actual class AudioPlayerService(private val context: Context) {
+actual class AudioPlayerServiceImpl(private val context: Context) : AudioPlayerService {
     actual constructor() : this(AndroidPreferences.getContext()!!)
     private val _state = MutableStateFlow(AudioState.Idle)
-    actual val state: Flow<AudioState> = _state
+    actual override val state: Flow<AudioState> = _state
     
     private val _progress = MutableStateFlow(0L)
-    actual val progress: Flow<Long> = _progress
+    actual override val progress: Flow<Long> = _progress
     
     private var mediaPlayer: MediaPlayer? = null
     private var progressJob: Job? = null
@@ -44,7 +44,7 @@ actual class AudioPlayerService(private val context: Context) {
         }
     }
     
-    actual suspend fun downloadAudio(url: String, fileName: String): Result<Unit> {
+    actual override suspend fun downloadAudio(url: String, fileName: String): Result<Unit> {
         return suspendCancellableCoroutine { continuation ->
             _state.update { AudioState.Downloading }
             
@@ -105,7 +105,7 @@ actual class AudioPlayerService(private val context: Context) {
         }
     }
     
-    actual suspend fun play(filePath: String): Result<Unit> {
+    actual override suspend fun play(filePath: String): Result<Unit> {
         return suspendCancellableCoroutine { continuation ->
             try {
                 val file = File(filePath)
@@ -141,7 +141,7 @@ actual class AudioPlayerService(private val context: Context) {
         }
     }
     
-    actual fun pause() {
+    actual override fun pause() {
         mediaPlayer?.takeIf { it.isPlaying }?.let {
             it.pause()
             _state.update { AudioState.Paused }
@@ -149,7 +149,7 @@ actual class AudioPlayerService(private val context: Context) {
         }
     }
     
-    actual fun stop() {
+    actual override fun stop() {
         mediaPlayer?.let {
             if (it.isPlaying || it.currentPosition > 0) {
                 it.stop()
@@ -161,18 +161,18 @@ actual class AudioPlayerService(private val context: Context) {
         stopProgressUpdates()
     }
     
-    actual fun release() {
+    actual override fun release() {
         stopProgressUpdates()
         mediaPlayer?.release()
         mediaPlayer = null
         _state.update { AudioState.Idle }
     }
     
-    actual suspend fun getCurrentPosition(): Long {
+    actual override suspend fun getCurrentPosition(): Long {
         return mediaPlayer?.currentPosition?.toLong() ?: 0L
     }
     
-    actual suspend fun getDuration(): Long {
+    actual override suspend fun getDuration(): Long {
         return mediaPlayer?.duration?.toLong() ?: 0L
     }
     

@@ -1,28 +1,30 @@
-package com.selfguide.audio
+package com.selfguide.data.local
 
+import com.selfguide.domain.model.AudioState
+import com.selfguide.domain.repository.AudioPlayerService
+import kotlin.coroutines.resume
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import platform.AVFAudio.AVAudioPlayer
+import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLSession
 import platform.Foundation.NSURLSessionConfiguration
-import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSUserDomainMask
-import platform.Foundation.NSSearchPathForDirectoriesInDomains
-import kotlin.coroutines.resume
 
-actual class AudioPlayerService {
+actual class AudioPlayerServiceImpl actual constructor() : AudioPlayerService {
     private val _state = MutableStateFlow(AudioState.Idle)
-    actual val state: Flow<AudioState> = _state
+    actual override val state: Flow<AudioState> = _state
     
     private val _progress = MutableStateFlow(0L)
-    actual val progress: Flow<Long> = _progress
+    actual override val progress: Flow<Long> = _progress
     
     private var audioPlayer: AVAudioPlayer? = null
     
-    actual suspend fun downloadAudio(url: String, fileName: String): Result<Unit> {
+    actual override suspend fun downloadAudio(url: String, fileName: String): Result<Unit> {
         return suspendCoroutine { continuation ->
             _state.update { AudioState.Downloading }
             
@@ -78,7 +80,7 @@ actual class AudioPlayerService {
         }
     }
     
-    actual suspend fun play(filePath: String): Result<Unit> {
+    actual override suspend fun play(filePath: String): Result<Unit> {
         return suspendCoroutine { continuation ->
             try {
                 val fileURL = NSURL.fileURLWithPath(filePath)
@@ -96,14 +98,14 @@ actual class AudioPlayerService {
         }
     }
     
-    actual fun pause() {
+    actual override fun pause() {
         audioPlayer?.takeIf { it.playing }?.let {
             it.pause()
             _state.update { AudioState.Paused }
         }
     }
     
-    actual fun stop() {
+    actual override fun stop() {
         audioPlayer?.takeIf { it.playing || it.currentTime > 0 }?.let {
             it.stop()
             it.setCurrentTime(0.0)
@@ -111,17 +113,17 @@ actual class AudioPlayerService {
         _state.update { AudioState.Idle }
     }
     
-    actual fun release() {
+    actual override fun release() {
         audioPlayer?.stop()
         audioPlayer = null
         _state.update { AudioState.Idle }
     }
     
-    actual suspend fun getCurrentPosition(): Long {
+    actual override suspend fun getCurrentPosition(): Long {
         return (audioPlayer?.currentTime?.times(1000)?.toLong() ?: 0L)
     }
     
-    actual suspend fun getDuration(): Long {
+    actual override suspend fun getDuration(): Long {
         return (audioPlayer?.duration?.times(1000)?.toLong() ?: 0L)
     }
 }

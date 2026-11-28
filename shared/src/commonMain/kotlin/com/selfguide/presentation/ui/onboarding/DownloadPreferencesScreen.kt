@@ -14,23 +14,31 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.selfguide.audio.AudioVersion
-import com.selfguide.audio.DownloadMode
+import com.selfguide.domain.model.AudioVersion
+import com.selfguide.domain.model.DownloadMode
 import com.selfguide.presentation.strings.LocalStrings
 
 @Composable
 fun DownloadPreferencesScreen(
+    viewModel: DownloadPreferencesViewModel,
     onModeSelected: (DownloadMode, AudioVersion) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val strings = LocalStrings.current
-    val selectedMode = remember { mutableStateOf(DownloadMode.ECONOMY) }
-    val selectedVersion = remember { mutableStateOf(AudioVersion.FAST) }
+    val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is DownloadPreferencesEffect.Confirmed -> onModeSelected(effect.mode, effect.version)
+            }
+        }
+    }
 
     Column(
         modifier = modifier
@@ -45,8 +53,8 @@ fun DownloadPreferencesScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         Card(
-            onClick = { selectedMode.value = DownloadMode.ECONOMY },
-            enabled = selectedMode.value == DownloadMode.ECONOMY,
+            onClick = { viewModel.onIntent(DownloadPreferencesIntent.SelectMode(DownloadMode.ECONOMY)) },
+            enabled = uiState.selectedMode == DownloadMode.ECONOMY,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -61,8 +69,8 @@ fun DownloadPreferencesScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         Card(
-            onClick = { selectedMode.value = DownloadMode.OFFLINE },
-            enabled = selectedMode.value == DownloadMode.OFFLINE,
+            onClick = { viewModel.onIntent(DownloadPreferencesIntent.SelectMode(DownloadMode.OFFLINE)) },
+            enabled = uiState.selectedMode == DownloadMode.OFFLINE,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -85,13 +93,13 @@ fun DownloadPreferencesScreen(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
-                selected = selectedVersion.value == AudioVersion.FAST,
-                onClick = { selectedVersion.value = AudioVersion.FAST },
+                selected = uiState.selectedVersion == AudioVersion.FAST,
+                onClick = { viewModel.onIntent(DownloadPreferencesIntent.SelectVersion(AudioVersion.FAST)) },
                 label = { Text(strings.fastVersion) }
             )
             FilterChip(
-                selected = selectedVersion.value == AudioVersion.FULL,
-                onClick = { selectedVersion.value = AudioVersion.FULL },
+                selected = uiState.selectedVersion == AudioVersion.FULL,
+                onClick = { viewModel.onIntent(DownloadPreferencesIntent.SelectVersion(AudioVersion.FULL)) },
                 label = { Text(strings.fullVersion) }
             )
         }
@@ -99,7 +107,7 @@ fun DownloadPreferencesScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         Button(
-            onClick = { onModeSelected(selectedMode.value, selectedVersion.value) },
+            onClick = { viewModel.onIntent(DownloadPreferencesIntent.Confirm) },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(strings.onboardingStartButton)

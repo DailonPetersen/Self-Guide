@@ -1,12 +1,18 @@
 package com.selfguide.di
 
 import com.selfguide.presentation.ui.auth.AuthViewModel
+import com.selfguide.presentation.ui.onboarding.DownloadPreferencesViewModel
+import com.selfguide.presentation.ui.points.PointAudioPlayerViewModel
 import com.selfguide.presentation.ui.points.PointListViewModel
 import com.selfguide.presentation.ui.profile.ProfileViewModel
+import com.selfguide.presentation.ui.settings.SettingsCacheViewModel
 import org.koin.dsl.module
 
 val presentationModule = module {
     factory { PointListViewModel(get()) }
     factory { AuthViewModel(get(), get(), get(), get(), get()) }
     factory { ProfileViewModel(get(), get()) }
+    factory { SettingsCacheViewModel(get(), get()) }
+    factory { DownloadPreferencesViewModel(get()) }
+    factory { PointAudioPlayerViewModel(get(), get()) }
 }

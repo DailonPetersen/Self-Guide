@@ -1,15 +1,15 @@
-package com.selfguide.audio
+package com.selfguide.domain.repository
 
-import kotlinx.coroutines.flow.Flow
+import com.selfguide.domain.model.AudioVersion
+import com.selfguide.domain.model.DownloadMode
 
-enum class DownloadMode {
-    ECONOMY, OFFLINE
-}
+interface AppSettingsStore {
 
-expect class AppSettings {
     suspend fun getDownloadMode(): DownloadMode
+
     suspend fun setDownloadMode(mode: DownloadMode)
-    
+
     suspend fun getAudioVersion(): AudioVersion
+
     suspend fun setAudioVersion(version: AudioVersion)
 }

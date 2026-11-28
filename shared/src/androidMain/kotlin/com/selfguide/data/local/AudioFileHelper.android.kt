@@ -1,4 +1,4 @@
-package com.selfguide.audio
+package com.selfguide.data.local
 
 import android.content.Context
 import java.io.File
@@ -9,8 +9,8 @@ fun initAudioHelper(context: Context) {
     appContext = context.applicationContext
 }
 
-actual fun getAudioFilePath(pontoId: String): String {
+actual fun getAudioFilePath(pointId: String): String {
     val context = appContext ?: throw IllegalStateException("AudioPlayerService not initialized. Call initAudioHelper() first.")
     val downloadsDir = File(context.getExternalFilesDir(null), "audio")
-    return File(downloadsDir, "$pontoId.mp3").absolutePath
+    return File(downloadsDir, "$pointId.mp3").absolutePath
 }

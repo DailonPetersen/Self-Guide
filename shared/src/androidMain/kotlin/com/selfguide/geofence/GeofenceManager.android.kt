@@ -18,10 +18,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
-import com.selfguide.audio.AudioDownloadManager
-import com.selfguide.audio.AppSettings
-import com.selfguide.audio.DownloadMode
-import com.selfguide.audio.AudioVersion
+import com.selfguide.domain.repository.AudioDownloader
+import com.selfguide.domain.repository.AppSettingsStore
+import com.selfguide.domain.model.DownloadMode
+import com.selfguide.domain.model.AudioVersion
 
 actual class GeofenceManager {
     actual fun startTracking(userId: String, points: List<TouristSpot>) {
@@ -46,8 +46,8 @@ class GeofenceOrchestratorImpl(
     private val repository: TouristSpotRepository,
     private val localDb: com.selfguide.database.LocalDatabase,
     private val connectivityService: ConnectivityService,
-    private val audioDownloadManager: AudioDownloadManager,
-    private val appSettings: AppSettings,
+    private val audioDownloader: AudioDownloader,
+    private val appSettings: AppSettingsStore,
     private val notificationService: LocalNotificationService = LocalNotificationService(context)
 ) : GeofenceOrchestrator {
 
@@ -106,7 +106,7 @@ class GeofenceOrchestratorImpl(
             if (appSettings.getDownloadMode() == DownloadMode.OFFLINE) {
                 scope.launch {
                     val version = appSettings.getAudioVersion()
-                    audioDownloadManager.startDownloadForPoints(
+                    audioDownloader.startDownloadForPoints(
                         activePoints,
                         offlineMode = true,
                         defaultVersion = version
@@ -184,7 +184,7 @@ class GeofenceOrchestratorImpl(
 
         val newIds = _currentState.value.activePoints.map { it.id }
         if (oldIds != newIds) {
-            audioDownloadManager.deleteRemovedAudios(oldIds, newIds)
+            audioDownloader.deleteRemovedAudios(oldIds, newIds)
         }
 
         return result

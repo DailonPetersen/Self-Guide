@@ -7,75 +7,21 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.selfguide.audio.AudioPlayerService
-import com.selfguide.audio.AudioState
-import com.selfguide.audio.getAudioFilePath
+import com.selfguide.domain.model.AudioState
 import com.selfguide.domain.model.TouristSpot
 import com.selfguide.presentation.strings.LocalStrings
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
-
-private class AudioPlayerInjector : KoinComponent {
-    val audioPlayer: AudioPlayerService by inject()
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PointAudioPlayerScreen(
     point: TouristSpot,
+    viewModel: PointAudioPlayerViewModel,
     preferFast: Boolean = true,
-    modifier: Modifier = Modifier
-) {
-    val audioPlayer = remember { AudioPlayerInjector().audioPlayer }
-    PointAudioPlayerContent(
-        point = point,
-        preferFast = preferFast,
-        audioPlayer = audioPlayer,
-        modifier = modifier
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PointAudioPlayerContent(
-    point: TouristSpot,
-    preferFast: Boolean = true,
-    audioPlayer: AudioPlayerService,
     modifier: Modifier = Modifier
 ) {
     val strings = LocalStrings.current
-    val coroutineScope = rememberCoroutineScope()
-    val audioUrl by derivedStateOf {
-        if (preferFast) point.quickAudioUrl else point.fullAudioUrl
-    }
-
-    var audioState by remember { mutableStateOf(AudioState.Idle) }
-    var currentPosition by remember { mutableStateOf(0L) }
-    var duration by remember { mutableStateOf(0L) }
-    var sliderPosition by remember { mutableStateOf(0f) }
-
-    LaunchedEffect(audioPlayer) {
-        audioPlayer.state.collectLatest { state ->
-            audioState = state
-        }
-    }
-
-    LaunchedEffect(audioPlayer) {
-        audioPlayer.progress.collectLatest { progress ->
-            currentPosition = progress
-            if (duration > 0) {
-                sliderPosition = (progress.toFloat() / duration.toFloat())
-            }
-        }
-    }
-
-    LaunchedEffect(audioState) {
-        if (audioState == AudioState.Playing) {
-            duration = audioPlayer.getDuration()
-        }
-    }
+    val uiState by viewModel.uiState.collectAsState()
+    val audioUrl = if (preferFast) point.quickAudioUrl else point.fullAudioUrl
 
     Column(
         modifier = modifier
@@ -108,39 +54,24 @@ private fun PointAudioPlayerContent(
 
         AudioPlayerSection(
             audioUrl = audioUrl,
-            audioState = audioState,
-            currentPosition = currentPosition,
-            duration = duration,
-            sliderPosition = sliderPosition,
+            audioState = uiState.audioState,
+            currentPosition = uiState.currentPosition,
+            duration = uiState.duration,
+            sliderPosition = uiState.sliderPosition,
             strings = strings,
             onDownloadClick = {
-                coroutineScope.launch {
-                    audioUrl?.let { url ->
-                        audioPlayer.downloadAudio(url, point.id)
-                    }
+                audioUrl?.let { url ->
+                    viewModel.onIntent(PointAudioPlayerIntent.Download(url, point.id))
                 }
             },
             onPlayClick = {
-                coroutineScope.launch {
-                    audioUrl?.let { url ->
-                        when (audioState) {
-                            AudioState.Idle, AudioState.Ready, AudioState.Paused -> {
-                                audioPlayer.play(getAudioFilePath(point.id))
-                            }
-                            AudioState.Playing -> {
-                                audioPlayer.pause()
-                            }
-                            AudioState.Downloading -> { }
-                            AudioState.Error -> { }
-                        }
-                    }
-                }
+                viewModel.onIntent(PointAudioPlayerIntent.TogglePlayback(point.id))
             },
             onPauseClick = {
-                audioPlayer.pause()
+                viewModel.onIntent(PointAudioPlayerIntent.Pause)
             },
             onStopClick = {
-                audioPlayer.stop()
+                viewModel.onIntent(PointAudioPlayerIntent.Stop)
             }
         )
     }
