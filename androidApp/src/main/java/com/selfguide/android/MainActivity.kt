@@ -13,6 +13,7 @@ import com.selfguide.domain.repository.ReputationRepository
 import com.selfguide.di.AuthEventNotifier
 import com.selfguide.di.getKoinApplication
 import com.selfguide.auth.GoogleSignInHelper
+import com.selfguide.data.remote.BillingActivityHolder
 import com.selfguide.shared.ComposeApp
 import com.google.android.gms.ads.MobileAds
 import kotlinx.coroutines.CoroutineScope
@@ -57,6 +58,16 @@ class MainActivity : ComponentActivity() {
         }
 
         handleNotificationIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        BillingActivityHolder.activity = this
+    }
+
+    override fun onDestroy() {
+        if (BillingActivityHolder.activity === this) BillingActivityHolder.activity = null
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {

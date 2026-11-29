@@ -18,6 +18,11 @@ import com.selfguide.domain.repository.BillingService
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.selfguide.domain.model.ProductDetails as CommonProductDetails
 
+/** Activity that hosts the checkout; set by MainActivity, since the Koin context is the Application. */
+object BillingActivityHolder {
+    var activity: Activity? = null
+}
+
 actual class BillingServiceImpl(
     private val context: Context
 ) : BillingService, PurchasesUpdatedListener {
@@ -82,9 +87,9 @@ actual class BillingServiceImpl(
                 return
             }
 
-        val activity = context as? Activity
+        val activity = BillingActivityHolder.activity
             ?: run {
-                onResult(false, "Context is not an Activity")
+                onResult(false, "No Activity available")
                 return
             }
 
