@@ -9,6 +9,8 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
 class TouristSpotRemoteDataSourceImpl(
     private val client: HttpClient,
@@ -26,20 +28,11 @@ class TouristSpotRemoteDataSourceImpl(
                 append(HttpHeaders.ContentType, "application/json")
                 append(HttpHeaders.Authorization, "Bearer ${supabaseConfig.supabaseAnonKey}")
             }
-            setBody(
-                mapOf(
-                    "usuario_id" to userId,
-                    "latitude" to latitude,
-                    "longitude" to longitude,
-                    "idioma" to language
-                )
-            )
+            setBody(NearbyPointsRequest(userId, latitude, longitude, language))
             contentType(ContentType.Application.Json)
         }
         return response.body<List<TouristSpotDto>>()
     }
-
-    override suspend fun fetchPointById(id: String, language: String): TouristSpotDto? = null
 
     override suspend fun pushConsumption(userId: String, pointId: String) {
         client.post("${supabaseConfig.supabaseUrl}/rest/v1/historico_usuario") {
@@ -84,3 +77,11 @@ class TouristSpotRemoteDataSourceImpl(
         return response.body<List<String>>()
     }
 }
+
+@Serializable
+private data class NearbyPointsRequest(
+    @SerialName("usuario_id") val userId: String,
+    val latitude: Double,
+    val longitude: Double,
+    @SerialName("idioma") val language: String
+)

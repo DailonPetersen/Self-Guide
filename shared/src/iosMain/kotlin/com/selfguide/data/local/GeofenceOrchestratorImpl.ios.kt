@@ -7,7 +7,6 @@ import com.selfguide.domain.model.SubstitutionResult
 import com.selfguide.domain.model.TouristSpot
 import com.selfguide.domain.repository.GeofenceOrchestrator
 import com.selfguide.domain.repository.TouristSpotRepository
-import com.selfguide.data.mapper.toDomain
 import com.selfguide.domain.repository.LocalNotifier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.Flow
@@ -111,23 +110,8 @@ class GeofenceOrchestratorImpl(
     }
 
     override suspend fun markConsumed(pointId: String, userId: String): SubstitutionResult {
-        val consumedPoint = _currentState.value.activePoints.find { it.id == pointId }
-        val releasedRank = consumedPoint?.rank?.toInt() ?: 0
-
-        localDb.pontoLocalQueries.markConsumed(pointId)
-
-        val nextSubstituteEntity = localDb.pontoLocalQueries.nextSubstitute().executeAsOneOrNull()
-        val promotedSubstitute: TouristSpot? = if (nextSubstituteEntity != null) {
-            localDb.pontoLocalQueries.moveSubstituteToActive(releasedRank.toLong(), nextSubstituteEntity.id)
-            val updatedSubstitute = localDb.pontoLocalQueries.activePoints()
-                .executeAsList()
-                .first { it.id == nextSubstituteEntity.id }
-            val point = updatedSubstitute.toDomain()
-            registerNativeGeofences(listOf(point))
-            point
-        } else {
-            null
-        }
+        val promotedSubstitute = repository.markAsConsumed(userId, pointId).getOrThrow()
+        promotedSubstitute?.let { registerNativeGeofences(listOf(it)) }
 
         removeNativeGeofence(pointId)
 
@@ -137,12 +121,7 @@ class GeofenceOrchestratorImpl(
             _currentState.value.activePoints.filter { it.id != pointId }
         }
 
-        val removedSubstituteId = nextSubstituteEntity?.id
-        val newSubstitutes = if (removedSubstituteId != null) {
-            _currentState.value.substitutePoints.filter { it.id != removedSubstituteId }
-        } else {
-            _currentState.value.substitutePoints
-        }
+        val newSubstitutes = _currentState.value.substitutePoints.filter { it.id != promotedSubstitute?.id }
 
         _currentState.value = _currentState.value.copy(
             activePoints = newActive,

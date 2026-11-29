@@ -12,7 +12,8 @@ interface TouristSpotRepository {
 
     suspend fun findPointById(id: String, language: String = "pt-BR"): Result<TouristSpot?>
 
-    suspend fun markAsConsumed(userId: String, pointId: String): Result<Unit>
+    /** Consumes the point in the local cache and returns the substitute promoted to its slot, if any. */
+    suspend fun markAsConsumed(userId: String, pointId: String): Result<TouristSpot?>
 
     suspend fun syncConsumptionHistory(userId: String): Result<Int>
 

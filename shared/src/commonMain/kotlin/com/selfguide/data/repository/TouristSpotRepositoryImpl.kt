@@ -5,6 +5,14 @@ import com.selfguide.data.mapper.toDomain
 import com.selfguide.data.remote.TouristSpotRemoteDataSource
 import com.selfguide.domain.model.TouristSpot
 import com.selfguide.domain.repository.TouristSpotRepository
+import com.selfguide.platform.debugUserId
+import kotlin.math.PI
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.roundToLong
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 class TouristSpotRepositoryImpl(
     private val remoteDataSource: TouristSpotRemoteDataSource,
@@ -18,27 +26,23 @@ class TouristSpotRepositoryImpl(
         language: String
     ): Result<List<TouristSpot>> = runCatching {
         val points = remoteDataSource.fetchNearbyPoints(userId, latitude, longitude, language).map { it.toDomain() }
-
-        val localHashes = localDataSource.getLocalContentHashes().toMap()
-        points.forEach { point ->
-            val localHash = localHashes[point.id]
-            if (localHash == null || localHash != (point.contentHash ?: "")) {
-                localDataSource.invalidateByHash(point.id, point.contentHash ?: "")
-            }
-        }
-
-        points
-    }.recoverCatching {
-        localDataSource.getActivePoints() + localDataSource.getSubstitutePoints()
+        localDataSource.savePoints(points)
+    }.recoverCatching { error ->
+        val cached = localDataSource.getActivePoints() + localDataSource.getSubstitutePoints()
+        if (cached.isEmpty()) throw error
+        cached.map { it.copy(distanceMeters = distanceInMeters(latitude, longitude, it.latitude, it.longitude)) }
     }
 
     override suspend fun findPointById(id: String, language: String): Result<TouristSpot?> =
-        runCatching { remoteDataSource.fetchPointById(id, language)?.toDomain() }
+        runCatching { localDataSource.getPointById(id) }
 
-    override suspend fun markAsConsumed(userId: String, pointId: String): Result<Unit> =
-        runCatching { localDataSource.getPendingSyncPointIds() }
+    override suspend fun markAsConsumed(userId: String, pointId: String): Result<TouristSpot?> =
+        runCatching { localDataSource.consume(pointId) }
 
     override suspend fun syncConsumptionHistory(userId: String): Result<Int> = runCatching {
+        // The debug test user is local only: its history is never sent to the backend.
+        if (userId == debugUserId) return@runCatching 0
+
         val pendingIds = localDataSource.getPendingSyncPointIds()
         if (pendingIds.isEmpty()) return@runCatching 0
 
@@ -61,4 +65,14 @@ class TouristSpotRepositoryImpl(
     ): Result<List<String>> = runCatching {
         remoteDataSource.verifyContentHash(userId, points)
     }.recoverCatching { emptyList() }
+}
+
+private const val EARTH_RADIUS_METERS = 6_371_000.0
+
+/** Great-circle distance, used when the backend cannot be reached. */
+private fun distanceInMeters(fromLat: Double, fromLng: Double, toLat: Double, toLng: Double): Long {
+    val radians = PI / 180
+    val a = sin((toLat - fromLat) * radians / 2).pow(2) +
+        cos(fromLat * radians) * cos(toLat * radians) * sin((toLng - fromLng) * radians / 2).pow(2)
+    return (2 * EARTH_RADIUS_METERS * asin(sqrt(a))).roundToLong()
 }

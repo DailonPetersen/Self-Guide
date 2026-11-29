@@ -10,8 +10,6 @@ interface TouristSpotRemoteDataSource {
         language: String
     ): List<TouristSpotDto>
 
-    suspend fun fetchPointById(id: String, language: String): TouristSpotDto?
-
     suspend fun pushConsumption(userId: String, pointId: String)
 
     suspend fun verifyContentHash(userId: String, points: List<Pair<String, String>>): List<String>
