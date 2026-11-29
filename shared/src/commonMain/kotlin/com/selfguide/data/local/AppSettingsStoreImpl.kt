@@ -1,6 +1,7 @@
 package com.selfguide.data.local
 
 import com.selfguide.domain.model.AudioVersion
+import com.selfguide.domain.model.City
 import com.selfguide.domain.model.DownloadMode
 import com.selfguide.domain.model.LocationMode
 import com.selfguide.domain.repository.AppSettingsStore
@@ -17,4 +18,8 @@ expect class AppSettingsStoreImpl() : AppSettingsStore {
 
     override suspend fun getLocationMode(): LocationMode
     override suspend fun setLocationMode(mode: LocationMode)
+
+    override suspend fun getSelectedCity(): City?
+    override suspend fun setSelectedCity(city: City)
+    override suspend fun clearSelectedCity()
 }

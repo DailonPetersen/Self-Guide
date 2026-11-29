@@ -33,6 +33,11 @@ interface SelfGuideStrings {
     val activateLocation: String
     val manualSearchTitle: String
     val manualSearchDesc: String
+    val citySearchLabel: String
+    val noCityFound: String
+    val citySearchFailed: String
+    val cityPointsFailed: String
+    val cityNoPoints: String
 
     val downloadPreferencesTitle: String
     val economyModeTitle: String

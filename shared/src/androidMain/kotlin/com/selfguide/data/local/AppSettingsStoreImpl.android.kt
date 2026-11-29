@@ -2,6 +2,7 @@ package com.selfguide.data.local
 
 import android.content.Context
 import com.selfguide.domain.model.AudioVersion
+import com.selfguide.domain.model.City
 import com.selfguide.domain.model.DownloadMode
 import com.selfguide.domain.model.LocationMode
 import com.selfguide.domain.repository.AppSettingsStore
@@ -44,5 +45,29 @@ actual class AppSettingsStoreImpl actual constructor() : AppSettingsStore {
 
     actual override suspend fun setLocationMode(mode: LocationMode) {
         AndroidPreferences.getPrefs().edit().putString("location_mode", mode.name).apply()
+    }
+
+    actual override suspend fun getSelectedCity(): City? {
+        val prefs = AndroidPreferences.getPrefs()
+        val name = prefs.getString("city_name", null) ?: return null
+        val latitude = prefs.getString("city_latitude", null)?.toDoubleOrNull() ?: return null
+        val longitude = prefs.getString("city_longitude", null)?.toDoubleOrNull() ?: return null
+        return City(name, latitude, longitude)
+    }
+
+    actual override suspend fun setSelectedCity(city: City) {
+        AndroidPreferences.getPrefs().edit()
+            .putString("city_name", city.name)
+            .putString("city_latitude", city.latitude.toString())
+            .putString("city_longitude", city.longitude.toString())
+            .apply()
+    }
+
+    actual override suspend fun clearSelectedCity() {
+        AndroidPreferences.getPrefs().edit()
+            .remove("city_name")
+            .remove("city_latitude")
+            .remove("city_longitude")
+            .apply()
     }
 }

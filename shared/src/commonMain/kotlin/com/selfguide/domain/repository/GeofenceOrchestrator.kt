@@ -24,6 +24,9 @@ interface GeofenceOrchestrator {
         language: String
     ): InitializationResult
 
+    /** Removes every registered geofence, the macro one included, and forgets the registered points. */
+    suspend fun stop()
+
     fun onGeofenceEnter(pointId: String)
 
     fun onGeofenceExit(pointId: String)

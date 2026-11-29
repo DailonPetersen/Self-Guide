@@ -23,13 +23,14 @@ class TouristSpotRepositoryImpl(
         userId: String,
         latitude: Double,
         longitude: Double,
-        language: String
+        language: String,
+        useCacheOnFailure: Boolean
     ): Result<List<TouristSpot>> = runCatching {
         val points = remoteDataSource.fetchNearbyPoints(userId, latitude, longitude, language).map { it.toDomain() }
         localDataSource.savePoints(points)
     }.recoverCatching { error ->
         val cached = localDataSource.getActivePoints() + localDataSource.getSubstitutePoints()
-        if (cached.isEmpty()) throw error
+        if (!useCacheOnFailure || cached.isEmpty()) throw error
         cached.map { it.copy(distanceMeters = distanceInMeters(latitude, longitude, it.latitude, it.longitude)) }
     }
 

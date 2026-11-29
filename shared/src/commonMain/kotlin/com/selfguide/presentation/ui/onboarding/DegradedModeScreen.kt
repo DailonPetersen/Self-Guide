@@ -15,7 +15,8 @@ import com.selfguide.presentation.strings.LocalStrings
 fun DegradedModeScreen(
     viewModel: DegradedModeViewModel,
     onOpenSettings: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    citySearch: @Composable (Modifier) -> Unit
 ) {
     val strings = LocalStrings.current
     val currentOnOpenSettings by rememberUpdatedState(onOpenSettings)
@@ -30,7 +31,7 @@ fun DegradedModeScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         LocationBanner(onOpenSettings = { viewModel.onIntent(DegradedModeIntent.OpenSettings) })
-        CitySearchContent(strings.manualSearchTitle, strings.manualSearchDesc)
+        citySearch(Modifier.weight(1f))
     }
 }
 
@@ -57,20 +58,5 @@ private fun LocationBanner(onOpenSettings: () -> Unit) {
                 Text(strings.activateLocation)
             }
         }
-    }
-}
-
-/** Entry point of the city search, used by the degraded mode and by the "choose a city" path. */
-@Composable
-fun CitySearchContent(title: String, description: String, modifier: Modifier = Modifier) {
-    Column(modifier = modifier.padding(16.dp)) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleLarge
-        )
-        Text(
-            description,
-            style = MaterialTheme.typography.bodyMedium
-        )
     }
 }

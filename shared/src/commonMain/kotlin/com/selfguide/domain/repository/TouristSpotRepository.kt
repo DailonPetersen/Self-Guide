@@ -3,11 +3,16 @@ package com.selfguide.domain.repository
 import com.selfguide.domain.model.TouristSpot
 
 interface TouristSpotRepository {
+    /**
+     * Fetches the points around the position and replaces the local cache with them. With
+     * [useCacheOnFailure], a failed fetch returns the cached points instead.
+     */
     suspend fun findNearbyPoints(
         userId: String,
         latitude: Double,
         longitude: Double,
-        language: String = "pt-BR"
+        language: String = "pt-BR",
+        useCacheOnFailure: Boolean = true
     ): Result<List<TouristSpot>>
 
     suspend fun findPointById(id: String, language: String = "pt-BR"): Result<TouristSpot?>

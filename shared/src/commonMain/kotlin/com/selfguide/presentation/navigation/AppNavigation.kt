@@ -11,7 +11,8 @@ import com.selfguide.presentation.ui.home.HomeDestination
 import com.selfguide.presentation.ui.home.HomeEffect
 import com.selfguide.presentation.ui.home.HomeIntent
 import com.selfguide.presentation.ui.home.HomeViewModel
-import com.selfguide.presentation.ui.onboarding.CitySearchContent
+import com.selfguide.presentation.ui.city.CitySearchContent
+import com.selfguide.presentation.ui.city.CitySearchViewModel
 import com.selfguide.presentation.ui.onboarding.DegradedModeScreen
 import com.selfguide.presentation.ui.onboarding.DegradedModeViewModel
 import com.selfguide.presentation.ui.onboarding.DownloadPreferencesScreen
@@ -127,14 +128,19 @@ fun AppNavigation.Content(
         }
         is AppNavigation.Screen.CitySearch -> {
             val strings = LocalStrings.current
-            CitySearchContent(strings.chooseCity, strings.chooseCityDesc)
+            val citySearchViewModel = rememberViewModel { KoinPlatform.getKoin().get<CitySearchViewModel>() }
+            CitySearchContent(citySearchViewModel, strings.chooseCity, strings.chooseCityDesc)
         }
         is AppNavigation.Screen.DegradedMode -> {
             val degradedViewModel = rememberViewModel { KoinPlatform.getKoin().get<DegradedModeViewModel>() }
+            val citySearchViewModel = rememberViewModel { KoinPlatform.getKoin().get<CitySearchViewModel>() }
+            val strings = LocalStrings.current
             DegradedModeScreen(
                 viewModel = degradedViewModel,
                 onOpenSettings = { openAppSettings() }
-            )
+            ) { modifier ->
+                CitySearchContent(citySearchViewModel, strings.manualSearchTitle, strings.manualSearchDesc, modifier)
+            }
         }
         is AppNavigation.Screen.List -> {
             val orchestrator = geofenceOrchestrator ?: return

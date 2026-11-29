@@ -35,5 +35,11 @@ class StartGeofencingUseCase(
         result
     }
 
+    /** Removes the geofences; the next start registers them again. */
+    suspend fun stop() = mutex.withLock {
+        orchestrator.stop()
+        startedResult = null
+    }
+
     private fun failure(error: String) = InitializationResult(success = false, registeredPoints = 0, error = error)
 }

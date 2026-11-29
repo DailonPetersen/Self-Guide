@@ -33,6 +33,11 @@ object EnSelfGuideStrings : SelfGuideStrings {
     override val activateLocation: String = "Enable location"
     override val manualSearchTitle: String = "Degraded Mode"
     override val manualSearchDesc: String = "You can search cities manually to explore tourist points without automatic geofences."
+    override val citySearchLabel: String = "City name"
+    override val noCityFound: String = "No city found."
+    override val citySearchFailed: String = "Could not search for cities. Check your connection and try again."
+    override val cityPointsFailed: String = "Could not load the points of this city."
+    override val cityNoPoints: String = "No tourist points found."
 
     override val downloadPreferencesTitle: String = "Download Preferences"
     override val economyModeTitle: String = "Economic Mode"

@@ -27,6 +27,9 @@ import com.selfguide.domain.repository.AppSettingsStore
 import com.selfguide.domain.model.DownloadMode
 import com.selfguide.domain.model.AudioVersion
 
+private const val POINTS_REQUEST_CODE = 0
+private const val MACRO_REQUEST_CODE = 1
+
 class GeofenceOrchestratorImpl(
     private val context: Context,
     private val repository: TouristSpotRepository,
@@ -61,8 +64,17 @@ class GeofenceOrchestratorImpl(
         language: String
     ): InitializationResult {
         return try {
-            val points = repository.findNearbyPoints(userId, position.latitude, position.longitude, language)
-                .getOrElse { emptyList() }
+            // A cache left by a city search must not become geofences.
+            val cacheFromCity = appSettings.getSelectedCity() != null
+            val fetched = repository.findNearbyPoints(
+                userId,
+                position.latitude,
+                position.longitude,
+                language,
+                useCacheOnFailure = !cacheFromCity
+            )
+            if (cacheFromCity && fetched.isSuccess) appSettings.clearSelectedCity()
+            val points = fetched.getOrElse { emptyList() }
             val activePoints = points.filter { it.isActive }
             val substitutePoints = points.filter { !it.isActive }
 
@@ -116,7 +128,10 @@ class GeofenceOrchestratorImpl(
 
     override suspend fun markConsumed(pointId: String, userId: String): SubstitutionResult {
         val promotedSubstitute = repository.markAsConsumed(userId, pointId).getOrThrow()
-        promotedSubstitute?.let { registerNativeGeofences(listOf(it)) }
+        // City points never get geofences.
+        if (appSettings.getSelectedCity() == null) {
+            promotedSubstitute?.let { registerNativeGeofences(listOf(it)) }
+        }
 
         removeNativeGeofence(pointId)
 
@@ -145,6 +160,10 @@ class GeofenceOrchestratorImpl(
         userId: String,
         language: String
     ): InitializationResult {
+        // Never recalculates on top of a city search.
+        if (appSettings.getSelectedCity() != null) {
+            return InitializationResult(success = false, registeredPoints = 0, error = "Browsing a city")
+        }
         val oldIds = _currentState.value.activePoints.map { it.id }
         val result = initialize(newPosition, userId, language)
 
@@ -154,6 +173,18 @@ class GeofenceOrchestratorImpl(
         }
 
         return result
+    }
+
+    override suspend fun stop() {
+        syncJob?.cancel()
+        syncJob = null
+        dwellTimers.values.forEach { it.cancel() }
+        dwellTimers.clear()
+        // The PendingIntents match the ones used to register, even by a previous process.
+        geofencingClient.removeGeofences(geofencePendingIntent(POINTS_REQUEST_CODE))
+        geofencingClient.removeGeofences(geofencePendingIntent(MACRO_REQUEST_CODE))
+        pendingGeofenceRequests.clear()
+        _currentState.value = _currentState.value.copy(activePoints = emptyList(), substitutePoints = emptyList())
     }
 
     override fun onGeofenceEnter(pointId: String) {
@@ -193,13 +224,7 @@ class GeofenceOrchestratorImpl(
             .addGeofences(geofenceList)
             .build()
 
-        val intent = Intent().setClassName("com.selfguide.android", "com.selfguide.android.GeofenceBroadcastReceiver")
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            0,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val pendingIntent = geofencePendingIntent(POINTS_REQUEST_CODE)
 
         geofencingClient.addGeofences(geofencingRequest, pendingIntent)
             .addOnSuccessListener {
@@ -207,6 +232,16 @@ class GeofenceOrchestratorImpl(
                     pendingGeofenceRequests[point.id] = pendingIntent
                 }
             }
+    }
+
+    private fun geofencePendingIntent(requestCode: Int): PendingIntent {
+        val intent = Intent().setClassName("com.selfguide.android", "com.selfguide.android.GeofenceBroadcastReceiver")
+        return PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
     }
 
     private fun registerMacroGeofence(position: Coordinates) {
@@ -226,13 +261,7 @@ class GeofenceOrchestratorImpl(
             .addGeofences(listOf(macroGeofence))
             .build()
 
-        val intent = Intent().setClassName("com.selfguide.android", "com.selfguide.android.GeofenceBroadcastReceiver")
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            1,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val pendingIntent = geofencePendingIntent(MACRO_REQUEST_CODE)
 
         geofencingClient.addGeofences(geofencingRequest, pendingIntent)
     }

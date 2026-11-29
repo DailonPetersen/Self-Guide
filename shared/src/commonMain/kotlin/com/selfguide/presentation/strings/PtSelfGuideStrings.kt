@@ -33,6 +33,11 @@ object PtSelfGuideStrings : SelfGuideStrings {
     override val activateLocation: String = "Ativar localização"
     override val manualSearchTitle: String = "Modo Degradado"
     override val manualSearchDesc: String = "Você pode pesquisar cidades manualmente para explorar pontos turísticos sem geofences automáticos."
+    override val citySearchLabel: String = "Nome da cidade"
+    override val noCityFound: String = "Nenhuma cidade encontrada."
+    override val citySearchFailed: String = "Não foi possível buscar cidades. Verifique a conexão e tente novamente."
+    override val cityPointsFailed: String = "Não foi possível carregar os pontos desta cidade."
+    override val cityNoPoints: String = "Nenhum ponto turístico encontrado."
 
     override val downloadPreferencesTitle: String = "Preferências de Download"
     override val economyModeTitle: String = "Modo Econômico"

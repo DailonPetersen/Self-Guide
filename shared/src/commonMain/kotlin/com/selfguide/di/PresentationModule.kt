@@ -1,6 +1,7 @@
 package com.selfguide.di
 
 import com.selfguide.presentation.ui.auth.AuthViewModel
+import com.selfguide.presentation.ui.city.CitySearchViewModel
 import com.selfguide.presentation.ui.home.HomeViewModel
 import com.selfguide.presentation.ui.monetization.PaywallViewModel
 import com.selfguide.presentation.ui.onboarding.DegradedModeViewModel
@@ -33,4 +34,5 @@ val presentationModule = module {
     factory { HomeViewModel(get(), get()) }
     factory { AutoAlertsViewModel(get(), get()) }
     factory { DegradedModeViewModel() }
+    factory { CitySearchViewModel(get(), get(), get()) }
 }
