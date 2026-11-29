@@ -23,17 +23,47 @@ Aplique só o que faltar, colando o arquivo de `supabase/migrations/` no SQL Edi
 | Tabelas (`tabelas` nulo) | `20260619235111_database_schema_final.sql` (não pode rodar sobre tabelas existentes) |
 | RLS e grants (só em banco novo) | `20260619235443_rls_storage_policies.sql` |
 | Bucket `audios` | `20260619235556_storage_buckets.sql` |
-| Função de busca (`rpc` nulo) | `20260619235635_buscar_pontos_proximos_rpc.sql` |
+| Função de busca (`rpc` nulo; se já existe, ver abaixo) | `20260619235635_buscar_pontos_proximos_rpc.sql` |
 
 Em um banco novo, não use `supabase db push`: pela ordem dos nomes, `20250710000002_trigger_reportes_alertas.sql` roda antes de as tabelas existirem. As demais migrations não são necessárias para este fluxo.
 
 Se `ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY` falhar por falta de permissão, remova essa linha (no Supabase hospedado o RLS de `storage.objects` já vem ligado).
 
-Se a função já existia, confira se devolve as colunas que o app espera (entre elas `distancia_metros`, `rank`, `is_premium`, `is_ativo`):
+### Se a função de busca já existia
+
+Confira o que ela devolve:
 
 ```sql
 SELECT pg_get_function_result('public.buscar_pontos_proximos(uuid,double precision,double precision,character varying)'::regprocedure);
 ```
+
+O app espera exatamente estas 24 colunas: `id`, `nome`, `latitude`, `longitude`, `raio_gatilho_metros`, `categoria_principal`, `place_id`, `content_hash`, `status`, `idioma`, `titulo_local`, `roteiro_rapido`, `roteiro_completo`, `audio_url_rapido`, `audio_url_completo`, `imagem_url`, `horarios_funcionamento`, `custo_ingresso`, `categorias`, `fonte_url`, `distancia_metros`, `rank`, `is_premium`, `is_ativo`. Compare também os tipos com o `RETURNS TABLE` de `20260619235635_buscar_pontos_proximos_rpc.sql`.
+
+Se estiver igual, não faça nada.
+
+Se divergir, colar a migration por cima falha quando o tipo de retorno mudou (`cannot change return type of existing function`). Só nesse caso, remova a função antes, como passo manual:
+
+> **Aviso:** o `DROP FUNCTION` apaga a definição atual da função e as permissões (`GRANT`) dadas a ela. Não apaga tabelas nem dados. Até a migration rodar, a busca fica indisponível. Se a versão no banco tiver alterações que não estão no repo, elas se perdem.
+
+1. Guarde a definição e as permissões atuais (copie os resultados para fora do painel):
+
+   ```sql
+   SELECT pg_get_functiondef('public.buscar_pontos_proximos(uuid,double precision,double precision,character varying)'::regprocedure);
+
+   SELECT grantee, privilege_type
+   FROM information_schema.routine_privileges
+   WHERE routine_schema = 'public' AND routine_name = 'buscar_pontos_proximos';
+   ```
+
+2. Remova a função. Não acrescente `CASCADE`: se o comando acusar objetos dependentes, pare e avalie antes.
+
+   ```sql
+   DROP FUNCTION public.buscar_pontos_proximos(uuid,double precision,double precision,character varying);
+   ```
+
+3. Em seguida, cole `20260619235635_buscar_pontos_proximos_rpc.sql` inteiro e execute. Ele recria a função e termina com o `REVOKE ... FROM PUBLIC` e o `GRANT EXECUTE ... TO authenticated, service_role`.
+
+4. Rode de novo a consulta de permissões do item 1. `authenticated` e `service_role` precisam aparecer com `EXECUTE`, e `PUBLIC` não. Se antes havia outra permissão de que você precisa, conceda de novo com `GRANT EXECUTE`.
 
 ## 2. Seed
 
@@ -138,11 +168,15 @@ GOOGLE_PLACES_API_KEY=<chave do Google>
 
 `SUPABASE_URL` é opcional (o padrão é o projeto acima). Nunca coloque a `service_role` aqui. Depois de mudar, gere o app de novo.
 
-No Google Cloud, habilite a **Places API** (a versão legada: o app chama `maps.googleapis.com/maps/api/place/...`). Restrinja a chave por API. Não restrinja por app Android nesta etapa: as chamadas são HTTP diretas, sem os cabeçalhos que essa restrição exige, e seriam recusadas.
+No Google Cloud, habilite a **Places API** legada: o app chama `maps.googleapis.com/maps/api/place/...`, que a "Places API (New)" não atende. Se a legada não aparecer na biblioteca, tente a página direta do serviço `places-backend.googleapis.com` (`https://console.cloud.google.com/apis/library/places-backend.googleapis.com`). Restrinja a chave por API. Não restrinja por app Android nesta etapa: as chamadas são HTTP diretas, sem os cabeçalhos que essa restrição exige, e seriam recusadas.
 
 ## 6. Emulador e coordenadas
 
-Crie um AVD com imagem **Google Play** (Android 13 ou mais novo, para testar a permissão de notificação) e instale o build debug.
+Crie um AVD com imagem **Google Play** (Android 13 ou mais novo, para testar a permissão de notificação) e instale o build debug, na raiz do repo:
+
+```powershell
+.\gradlew.bat :androidApp:installDebug
+```
 
 Posição pelo painel do emulador (Extended controls, Location) ou por `adb`. No `adb` a ordem é **longitude, latitude**.
 
