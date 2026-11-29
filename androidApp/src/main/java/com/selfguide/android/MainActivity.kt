@@ -13,8 +13,6 @@ import com.selfguide.domain.repository.ReputationRepository
 import com.selfguide.di.AuthEventNotifier
 import com.selfguide.di.getKoinApplication
 import com.selfguide.auth.GoogleSignInHelper
-import com.selfguide.di.initKoin
-import com.selfguide.data.local.AndroidPreferences
 import com.selfguide.shared.ComposeApp
 import com.google.android.gms.ads.MobileAds
 import kotlinx.coroutines.CoroutineScope
@@ -28,9 +26,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        AndroidPreferences.init(this)
-        initKoin(this)
-
         val koin = getKoinApplication().koin
         geofenceOrchestrator = koin.get(GeofenceOrchestrator::class)
         reputationRepository = koin.get(ReputationRepository::class)

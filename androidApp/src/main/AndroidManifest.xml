@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
+        android:name=".SelfGuideApplication"
         android:allowBackup="false"
         android:theme="@style/Theme.SelfGuide">
         <meta-data
