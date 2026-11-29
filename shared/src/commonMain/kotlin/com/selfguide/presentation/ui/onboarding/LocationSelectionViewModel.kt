@@ -2,11 +2,13 @@ package com.selfguide.presentation.ui.onboarding
 
 import com.selfguide.domain.model.LocationMode
 import com.selfguide.domain.repository.AppSettingsStore
+import com.selfguide.domain.repository.LocationProvider
 import com.selfguide.presentation.mvi.MviViewModel
 import kotlinx.coroutines.launch
 
 class LocationSelectionViewModel(
-    private val settingsStore: AppSettingsStore
+    private val settingsStore: AppSettingsStore,
+    private val locationProvider: LocationProvider
 ) : MviViewModel<LocationSelectionUiState, LocationSelectionIntent, LocationSelectionEffect>(
     LocationSelectionUiState()
 ) {
@@ -21,7 +23,7 @@ class LocationSelectionViewModel(
             }
             is LocationSelectionIntent.LocationPermissionResult ->
                 if (intent.granted) {
-                    showDialog(LocationDialog.BACKGROUND_LOCATION)
+                    askBackgroundLocation()
                 } else {
                     // Without location there is nothing else to ask: the app opens in degraded mode.
                     emitEffect(LocationSelectionEffect.UseCurrentLocation)
@@ -39,6 +41,15 @@ class LocationSelectionViewModel(
             LocationSelectionIntent.NotificationPermissionResult ->
                 emitEffect(LocationSelectionEffect.UseCurrentLocation)
             LocationSelectionIntent.SelectCity -> chooseMode(LocationMode.CITY, LocationSelectionEffect.SelectCity)
+        }
+    }
+
+    // Nothing to explain when it is already granted, which includes Android below 10.
+    private fun askBackgroundLocation() {
+        if (locationProvider.hasBackgroundLocationPermission()) {
+            emitEffect(LocationSelectionEffect.RequestNotificationPermission)
+        } else {
+            showDialog(LocationDialog.BACKGROUND_LOCATION)
         }
     }
 

@@ -9,7 +9,8 @@ import com.selfguide.presentation.ui.permissions.PermissionRequester
 // Must be created before the activity is started, as required to register the launchers.
 class ActivityPermissionRequester(activity: ComponentActivity) : PermissionRequester {
 
-    // One prompt at a time. Lost if the activity is recreated while the prompt is open.
+    // One prompt at a time. The manifest keeps the activity alive on rotation and theme changes;
+    // any other recreation while a prompt is open still loses the callback.
     private var pending: ((Boolean) -> Unit)? = null
 
     private val multipleLauncher =

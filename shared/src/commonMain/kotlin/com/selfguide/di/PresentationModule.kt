@@ -28,7 +28,7 @@ val presentationModule = module {
     factory { SuggestPlaceViewModel(get(), get()) }
     factory { PointDetailViewModel() }
     factory { OnboardingViewModel() }
-    factory { LocationSelectionViewModel(get()) }
+    factory { LocationSelectionViewModel(get(), get()) }
     factory { HomeViewModel(get(), get()) }
     factory { DegradedModeViewModel() }
 }
