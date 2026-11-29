@@ -6,6 +6,7 @@ import com.selfguide.data.remote.TouristSpotRemoteDataSource
 import com.selfguide.domain.model.TouristSpot
 import com.selfguide.domain.repository.TouristSpotRepository
 import com.selfguide.platform.debugUserId
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.PI
 import kotlin.math.asin
 import kotlin.math.cos
@@ -29,6 +30,8 @@ class TouristSpotRepositoryImpl(
         val points = remoteDataSource.fetchNearbyPoints(userId, latitude, longitude, language).map { it.toDomain() }
         localDataSource.savePoints(points)
     }.recoverCatching { error ->
+        // A cancelled fetch is not a failed one: the cache must not answer for it.
+        if (error is CancellationException) throw error
         val cached = localDataSource.getActivePoints() + localDataSource.getSubstitutePoints()
         if (!useCacheOnFailure || cached.isEmpty()) throw error
         cached.map { it.copy(distanceMeters = distanceInMeters(latitude, longitude, it.latitude, it.longitude)) }

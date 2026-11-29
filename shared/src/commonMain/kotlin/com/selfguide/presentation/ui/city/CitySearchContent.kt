@@ -47,13 +47,14 @@ fun CitySearchContent(
         )
         Spacer(modifier = Modifier.height(8.dp))
 
-        if (uiState.isLoading) CircularProgressIndicator()
+        if (uiState.isResolvingCity || uiState.isLoadingPoints) CircularProgressIndicator()
         uiState.error?.let { error ->
             Text(error.message(strings), color = MaterialTheme.colorScheme.error)
-            if (error == CitySearchError.POINTS_FAILED) {
-                TextButton(onClick = { viewModel.onIntent(CitySearchIntent.RetryPoints) }) {
-                    Text(strings.tryAgain)
-                }
+        }
+        if (uiState.pointsFailed) {
+            Text(strings.cityPointsFailed, color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = { viewModel.onIntent(CitySearchIntent.RetryPoints) }) {
+                Text(strings.tryAgain)
             }
         }
 
@@ -76,7 +77,7 @@ fun CitySearchContent(
                 uiState.city?.let { city ->
                     item {
                         Text(city.name, style = MaterialTheme.typography.titleMedium)
-                        if (uiState.points.isEmpty() && !uiState.isLoading && uiState.error == null) {
+                        if (uiState.points.isEmpty() && !uiState.isLoadingPoints && !uiState.pointsFailed) {
                             Text(strings.cityNoPoints)
                         }
                     }
@@ -98,5 +99,4 @@ private fun CitySearchError.message(strings: SelfGuideStrings): String = when (t
     CitySearchError.SEARCH_FAILED -> strings.citySearchFailed
     CitySearchError.NO_CITY_FOUND -> strings.noCityFound
     CitySearchError.CITY_UNAVAILABLE -> strings.couldNotGetLocation
-    CitySearchError.POINTS_FAILED -> strings.cityPointsFailed
 }

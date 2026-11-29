@@ -9,6 +9,7 @@ import com.selfguide.platform.debugUserId
 import com.selfguide.presentation.mvi.MviViewModel
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
@@ -19,6 +20,7 @@ class CitySearchViewModel(
 ) : MviViewModel<CitySearchUiState, CitySearchIntent, Nothing>(CitySearchUiState()) {
 
     private var searchJob: Job? = null
+    private var selectionJob: Job? = null
 
     // Starts with the city chosen before, if any.
     private var loadJob: Job? = scope.launch {
@@ -36,19 +38,15 @@ class CitySearchViewModel(
     // Replaces the previous search: only the latest query stays in flight.
     private fun changeQuery(query: String) {
         if (query == uiState.value.query) return
-        updateState { it.copy(query = query, suggestions = emptyList(), error = it.error.keptWhileTyping()) }
+        updateState { it.copy(query = query, suggestions = emptyList(), error = null) }
         searchJob?.cancel()
         if (query.length < MIN_QUERY_LENGTH) return
         searchJob = scope.launch {
             try {
                 val suggestions = placeSearchRepository.searchCities(query)
                 ensureActive()
-                updateState {
-                    it.copy(
-                        suggestions = suggestions,
-                        error = if (suggestions.isEmpty()) CitySearchError.NO_CITY_FOUND else it.error
-                    )
-                }
+                val error = if (suggestions.isEmpty()) CitySearchError.NO_CITY_FOUND else null
+                updateState { it.copy(suggestions = suggestions, error = error) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -58,15 +56,11 @@ class CitySearchViewModel(
         }
     }
 
-    // A failed load stays on screen, with its retry button, while the user types.
-    private fun CitySearchError?.keptWhileTyping(): CitySearchError? =
-        takeIf { it == CitySearchError.POINTS_FAILED }
-
     private fun selectCity(suggestion: PlaceSuggestion) {
         searchJob?.cancel()
-        loadJob?.cancel()
-        loadJob = scope.launch {
-            updateState { it.copy(isLoading = true, error = null) }
+        selectionJob?.cancel()
+        selectionJob = scope.launch {
+            updateState { it.copy(isResolvingCity = true, error = null) }
             val city = try {
                 placeSearchRepository.getPlaceDetails(suggestion.placeId)?.toCity()
             } catch (e: CancellationException) {
@@ -77,33 +71,39 @@ class CitySearchViewModel(
             }
             if (city == null) {
                 // The suggestions stay on screen, so the user can tap again.
-                updateState { it.copy(isLoading = false, error = CitySearchError.CITY_UNAVAILABLE) }
+                updateState { it.copy(isResolvingCity = false, error = CitySearchError.CITY_UNAVAILABLE) }
                 return@launch
             }
-            updateState { it.copy(query = "", suggestions = emptyList()) }
-            loadPoints(city)
+            updateState { it.copy(query = "", suggestions = emptyList(), isResolvingCity = false) }
+            // A load in progress is only replaced once the new city is known.
+            startLoad(city)
         }
     }
 
     private fun retryPoints() {
         val city = uiState.value.city ?: return
+        startLoad(city)
+    }
+
+    private fun startLoad(city: City) {
         loadJob?.cancel()
         loadJob = scope.launch { loadPoints(city) }
     }
 
     private suspend fun loadPoints(city: City) {
-        updateState { it.copy(city = city, points = emptyList(), isLoading = true, error = null) }
+        updateState {
+            it.copy(city = city, points = emptyList(), isLoadingPoints = true, pointsFailed = false, error = null)
+        }
         // There is no login yet: only the debug build has a user.
         val userId = debugUserId
         val result = userId?.let { loadCityPoints(it, city) }
-        result?.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+        // A replaced load must not touch the state of the one that replaced it.
+        currentCoroutineContext().ensureActive()
+        // Only the type: the message may quote the request.
+        result?.exceptionOrNull()?.let { println("City points failed: ${it::class.simpleName}") }
         val points = result?.getOrNull()
         updateState {
-            it.copy(
-                points = points.orEmpty(),
-                isLoading = false,
-                error = if (points == null) CitySearchError.POINTS_FAILED else null
-            )
+            it.copy(points = points.orEmpty(), isLoadingPoints = false, pointsFailed = points == null)
         }
     }
 
