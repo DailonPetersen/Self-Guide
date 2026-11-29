@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.selfguide.presentation.strings.LocalStrings
 import com.selfguide.presentation.ui.permissions.PermissionRequester
+import com.selfguide.presentation.ui.permissions.PermissionResult
 
 @Composable
 fun LocationSelectionScreen(
@@ -24,7 +25,8 @@ fun LocationSelectionScreen(
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
-                LocationSelectionEffect.RequestLocationPermission -> permissionRequester.requestLocation { granted ->
+                LocationSelectionEffect.RequestLocationPermission -> permissionRequester.requestLocation { result ->
+                    val granted = result == PermissionResult.GRANTED
                     viewModel.onIntent(LocationSelectionIntent.LocationPermissionResult(granted))
                 }
                 LocationSelectionEffect.RequestBackgroundPermission -> permissionRequester.requestBackgroundLocation {

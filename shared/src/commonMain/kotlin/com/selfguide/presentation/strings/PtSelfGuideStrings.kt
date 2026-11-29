@@ -25,6 +25,8 @@ object PtSelfGuideStrings : SelfGuideStrings {
     override val backgroundPermissionText: String = "Para receber notificações com o app fechado, escolha \"Permitir o tempo todo\" na próxima tela."
     override val backgroundPermissionConfirm: String = "Continuar"
     override val backgroundPermissionSkip: String = "Agora não"
+    override val autoAlertsBannerMessage: String = "Para ser avisado ao se aproximar de um ponto histórico, mesmo com o app fechado, ative as notificações automáticas."
+    override val autoAlertsBannerButton: String = "Ativar notificações automáticas"
 
     override val degradedModeTitle: String = "Modo Degradado"
     override val enableLocationMessage: String = "Ative a localização para receber notificações de áudio automáticas enquanto caminha."

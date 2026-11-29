@@ -25,6 +25,8 @@ interface SelfGuideStrings {
     val backgroundPermissionText: String
     val backgroundPermissionConfirm: String
     val backgroundPermissionSkip: String
+    val autoAlertsBannerMessage: String
+    val autoAlertsBannerButton: String
 
     val degradedModeTitle: String
     val enableLocationMessage: String

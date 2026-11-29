@@ -7,6 +7,7 @@ import com.selfguide.presentation.ui.onboarding.DegradedModeViewModel
 import com.selfguide.presentation.ui.onboarding.DownloadPreferencesViewModel
 import com.selfguide.presentation.ui.onboarding.LocationSelectionViewModel
 import com.selfguide.presentation.ui.onboarding.OnboardingViewModel
+import com.selfguide.presentation.ui.permissions.AutoAlertsViewModel
 import com.selfguide.presentation.ui.points.PointAudioPlayerViewModel
 import com.selfguide.presentation.ui.points.PointDetailViewModel
 import com.selfguide.presentation.ui.points.PointListViewModel
@@ -30,5 +31,6 @@ val presentationModule = module {
     factory { OnboardingViewModel() }
     factory { LocationSelectionViewModel(get(), get()) }
     factory { HomeViewModel(get(), get()) }
+    factory { AutoAlertsViewModel(get(), get()) }
     factory { DegradedModeViewModel() }
 }

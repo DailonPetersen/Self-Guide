@@ -1,5 +1,7 @@
 package com.selfguide.presentation.navigation
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.selfguide.platform.openAppSettings
@@ -18,6 +20,8 @@ import com.selfguide.presentation.ui.onboarding.LocationSelectionScreen
 import com.selfguide.presentation.ui.onboarding.LocationSelectionViewModel
 import com.selfguide.presentation.ui.onboarding.OnboardingScreen
 import com.selfguide.presentation.ui.onboarding.OnboardingViewModel
+import com.selfguide.presentation.ui.permissions.AutoAlertsBanner
+import com.selfguide.presentation.ui.permissions.AutoAlertsViewModel
 import com.selfguide.presentation.ui.permissions.PermissionRequester
 import org.koin.mp.KoinPlatform
 import androidx.compose.runtime.DisposableEffect
@@ -133,13 +137,25 @@ fun AppNavigation.Content(
             )
         }
         is AppNavigation.Screen.List -> {
-            PointListScreen(
-                geofenceOrchestrator = geofenceOrchestrator ?: return,
-                showAds = true,
-                isUserAuthenticated = false,
-                userId = null,
-                accessToken = null
-            )
+            val orchestrator = geofenceOrchestrator ?: return
+            val permissionRequester = AppNavigation.permissionRequester ?: return
+            val autoAlertsViewModel = rememberViewModel { KoinPlatform.getKoin().get<AutoAlertsViewModel>() }
+            Column {
+                AutoAlertsBanner(
+                    viewModel = autoAlertsViewModel,
+                    permissionRequester = permissionRequester,
+                    resumeCount = AppNavigation.resumeCount.value,
+                    onOpenSettings = { openAppSettings() }
+                )
+                PointListScreen(
+                    geofenceOrchestrator = orchestrator,
+                    modifier = Modifier.weight(1f),
+                    showAds = true,
+                    isUserAuthenticated = false,
+                    userId = null,
+                    accessToken = null
+                )
+            }
         }
         is AppNavigation.Screen.Map -> {
             PointListScreen(

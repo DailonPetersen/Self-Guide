@@ -25,6 +25,8 @@ object EnSelfGuideStrings : SelfGuideStrings {
     override val backgroundPermissionText: String = "To receive notifications with the app closed, choose \"Allow all the time\" on the next screen."
     override val backgroundPermissionConfirm: String = "Continue"
     override val backgroundPermissionSkip: String = "Not now"
+    override val autoAlertsBannerMessage: String = "To be notified when you approach a historic point, even with the app closed, turn on automatic notifications."
+    override val autoAlertsBannerButton: String = "Turn on automatic notifications"
 
     override val degradedModeTitle: String = "Degraded Mode"
     override val enableLocationMessage: String = "Enable location to receive automatic audio notifications while walking."
