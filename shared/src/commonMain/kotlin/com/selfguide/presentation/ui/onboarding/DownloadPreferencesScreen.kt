@@ -1,5 +1,6 @@
 package com.selfguide.presentation.ui.onboarding
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,7 +55,7 @@ fun DownloadPreferencesScreen(
 
         Card(
             onClick = { viewModel.onIntent(DownloadPreferencesIntent.SelectMode(DownloadMode.ECONOMY)) },
-            enabled = uiState.selectedMode == DownloadMode.ECONOMY,
+            border = selectionBorder(uiState.selectedMode == DownloadMode.ECONOMY),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -70,7 +71,7 @@ fun DownloadPreferencesScreen(
 
         Card(
             onClick = { viewModel.onIntent(DownloadPreferencesIntent.SelectMode(DownloadMode.OFFLINE)) },
-            enabled = uiState.selectedMode == DownloadMode.OFFLINE,
+            border = selectionBorder(uiState.selectedMode == DownloadMode.OFFLINE),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -114,3 +115,7 @@ fun DownloadPreferencesScreen(
         }
     }
 }
+
+@Composable
+private fun selectionBorder(selected: Boolean): BorderStroke? =
+    if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null

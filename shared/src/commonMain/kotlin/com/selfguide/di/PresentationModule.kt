@@ -1,6 +1,7 @@
 package com.selfguide.di
 
 import com.selfguide.presentation.ui.auth.AuthViewModel
+import com.selfguide.presentation.ui.home.HomeViewModel
 import com.selfguide.presentation.ui.monetization.PaywallViewModel
 import com.selfguide.presentation.ui.onboarding.DegradedModeViewModel
 import com.selfguide.presentation.ui.onboarding.DownloadPreferencesViewModel
@@ -27,6 +28,7 @@ val presentationModule = module {
     factory { SuggestPlaceViewModel(get(), get()) }
     factory { PointDetailViewModel() }
     factory { OnboardingViewModel() }
-    factory { LocationSelectionViewModel() }
+    factory { LocationSelectionViewModel(get()) }
+    factory { HomeViewModel(get(), get()) }
     factory { DegradedModeViewModel() }
 }

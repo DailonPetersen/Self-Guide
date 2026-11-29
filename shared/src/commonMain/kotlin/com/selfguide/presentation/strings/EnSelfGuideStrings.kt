@@ -21,6 +21,10 @@ object EnSelfGuideStrings : SelfGuideStrings {
     override val permissionDialogTitle: String = "Location Permission"
     override val permissionDialogText: String = "We use your location to trigger automatic audio when you approach historic points, even with the app closed."
     override val permissionDialogConfirm: String = "Got it"
+    override val backgroundPermissionTitle: String = "Background location"
+    override val backgroundPermissionText: String = "To receive notifications with the app closed, choose \"Allow all the time\" on the next screen."
+    override val backgroundPermissionConfirm: String = "Continue"
+    override val backgroundPermissionSkip: String = "Not now"
 
     override val degradedModeTitle: String = "Degraded Mode"
     override val enableLocationMessage: String = "Enable location to receive automatic audio notifications while walking."

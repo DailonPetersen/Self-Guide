@@ -21,6 +21,10 @@ object PtSelfGuideStrings : SelfGuideStrings {
     override val permissionDialogTitle: String = "Permissão de Localização"
     override val permissionDialogText: String = "Usamos sua localização para disparar áudios automáticos quando você se aproxima de pontos históricos, mesmo com o app fechado."
     override val permissionDialogConfirm: String = "Entendi"
+    override val backgroundPermissionTitle: String = "Localização em segundo plano"
+    override val backgroundPermissionText: String = "Para receber notificações com o app fechado, escolha \"Permitir o tempo todo\" na próxima tela."
+    override val backgroundPermissionConfirm: String = "Continuar"
+    override val backgroundPermissionSkip: String = "Agora não"
 
     override val degradedModeTitle: String = "Modo Degradado"
     override val enableLocationMessage: String = "Ative a localização para receber notificações de áudio automáticas enquanto caminha."

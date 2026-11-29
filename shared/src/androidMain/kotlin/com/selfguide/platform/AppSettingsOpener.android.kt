@@ -15,6 +15,8 @@ actual fun openAppSettings() {
     val context = AndroidPreferences.getContext() ?: return
     val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
         data = Uri.fromParts("package", context.packageName, null)
+        // Started from the application context, which has no task of its own.
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
     context.startActivity(intent)
 }

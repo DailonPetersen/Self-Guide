@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
         val koin = getKoinApplication().koin
         geofenceOrchestrator = koin.get(GeofenceOrchestrator::class)
         reputationRepository = koin.get(ReputationRepository::class)
+        val permissionRequester = ActivityPermissionRequester(this)
 
         CoroutineScope(Dispatchers.IO).launch {
             MobileAds.initialize(this@MainActivity)
@@ -53,7 +54,8 @@ class MainActivity : ComponentActivity() {
                     googleSignInLauncher.launch(signInIntent)
                 },
                 geofenceOrchestrator = geofenceOrchestrator,
-                reputationRepository = reputationRepository
+                reputationRepository = reputationRepository,
+                permissionRequester = permissionRequester
             )
         }
 
@@ -63,6 +65,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         BillingActivityHolder.activity = this
+        AppNavigation.onAppResumed()
     }
 
     override fun onDestroy() {

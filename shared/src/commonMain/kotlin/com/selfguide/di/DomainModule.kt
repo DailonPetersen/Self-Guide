@@ -11,6 +11,7 @@ import com.selfguide.domain.usecase.SignInWithAppleUseCase
 import com.selfguide.domain.usecase.SignInWithGoogleUseCase
 import com.selfguide.domain.usecase.SignOutUseCase
 import com.selfguide.domain.usecase.SignUpUseCase
+import com.selfguide.domain.usecase.StartGeofencingUseCase
 import com.selfguide.domain.usecase.SubmitSuggestionUseCase
 import com.selfguide.domain.usecase.SyncConsumptionHistoryUseCase
 import com.selfguide.domain.usecase.VerifyContentHashUseCase
@@ -22,6 +23,7 @@ val domainModule = module {
     single { RecordConsumptionUseCase(get()) }
     single { SyncConsumptionHistoryUseCase(get()) }
     single { VerifyContentHashUseCase(get()) }
+    single { StartGeofencingUseCase(get(), get()) }
 
     single { SignInUseCase(get()) }
     single { SignUpUseCase(get()) }

@@ -21,6 +21,10 @@ interface SelfGuideStrings {
     val permissionDialogTitle: String
     val permissionDialogText: String
     val permissionDialogConfirm: String
+    val backgroundPermissionTitle: String
+    val backgroundPermissionText: String
+    val backgroundPermissionConfirm: String
+    val backgroundPermissionSkip: String
 
     val degradedModeTitle: String
     val enableLocationMessage: String
