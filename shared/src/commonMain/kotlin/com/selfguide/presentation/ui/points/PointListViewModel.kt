@@ -41,9 +41,12 @@ class PointListViewModel(
             combine(orchestrator.currentState, startGeofencing.lastResult) { state, result -> state to result }
                 .collectLatest { (state, result) ->
                     var points = state.activePoints
-                    // A start that ended without points in memory (no position, for instance)
-                    // may still have the cache to show.
-                    if (points.isEmpty() && result != null) points = getCachedPoints()
+                    if (points.isEmpty()) {
+                        // A start that ended without points in memory (no position, for instance)
+                        // may still have the cache to show. While another start runs, e.g. on every
+                        // return to the app, what is already on screen stays there.
+                        points = if (result != null) getCachedPoints() else uiState.value.points
+                    }
                     updateState {
                         PointListUiState(
                             points = points.sortedBy { it.rank },
