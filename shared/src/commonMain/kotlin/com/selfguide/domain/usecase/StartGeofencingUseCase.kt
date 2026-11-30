@@ -3,11 +3,13 @@ package com.selfguide.domain.usecase
 import com.selfguide.domain.model.InitializationResult
 import com.selfguide.domain.repository.GeofenceOrchestrator
 import com.selfguide.domain.repository.LocationProvider
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** Initializes the geofences at the current position, once per process. */
 class StartGeofencingUseCase(
@@ -29,8 +31,12 @@ class StartGeofencingUseCase(
 
         // Geofences registered before the background permission was granted must be registered again.
         val background = locationProvider.hasBackgroundLocationPermission()
-        startedResult?.let { if (startedWithBackground == background) return@withLock finish(it) }
+        // Neither can a registration lost or outdated since then, e.g. a failed recalculation.
+        startedResult?.let {
+            if (startedWithBackground == background && orchestrator.isRegistrationValid) return@withLock finish(it)
+        }
 
+        startedResult = null
         _lastResult.value = null
         val position = locationProvider.currentPosition()
             ?: return@withLock finish(failure("Current position unavailable"))
@@ -44,10 +50,12 @@ class StartGeofencingUseCase(
     }
 
     /** Removes the geofences; the next start registers them again. */
-    suspend fun stop() = mutex.withLock {
-        orchestrator.stop()
-        startedResult = null
-        _lastResult.value = null
+    suspend fun stop() = withContext(NonCancellable) {
+        mutex.withLock {
+            orchestrator.stop()
+            startedResult = null
+            _lastResult.value = null
+        }
     }
 
     private fun finish(result: InitializationResult) = result.also { _lastResult.value = it }

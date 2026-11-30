@@ -29,5 +29,8 @@ interface GeofenceOrchestrator {
 
     suspend fun syncPending(userId: String)
 
+    /** `false` when the latest registration may be missing or outdated, so it must be redone. */
+    val isRegistrationValid: Boolean
+
     val currentState: Flow<GeofenceState>
 }

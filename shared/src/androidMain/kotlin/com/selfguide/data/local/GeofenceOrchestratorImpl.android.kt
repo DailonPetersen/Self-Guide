@@ -82,6 +82,11 @@ class GeofenceOrchestratorImpl(
     )
     private var syncJob: kotlinx.coroutines.Job? = null
 
+    // In memory: whoever remembers a registration does not outlive the process either.
+    @Volatile
+    override var isRegistrationValid: Boolean = false
+        private set
+
     override suspend fun initialize(
         position: Coordinates,
         userId: String,
@@ -93,6 +98,8 @@ class GeofenceOrchestratorImpl(
         userId: String,
         language: String
     ): InitializationResult {
+        // Only a complete registration makes it valid again, even if this one is cancelled.
+        isRegistrationValid = false
         return try {
             // A cache left by a city search must not become geofences.
             val cacheFromCity = appSettings.getSelectedCity() != null
@@ -153,6 +160,7 @@ class GeofenceOrchestratorImpl(
                 geofencingClient.removeGeofences(geofencePendingIntent(POINTS_REQUEST_CODE)).awaitSuccess()
                 registerNativeGeofences(activePoints)
                 registerMacroGeofence(position)
+                isRegistrationValid = true
             }
 
             InitializationResult(success = true, registeredPoints = activePoints.size)
@@ -165,7 +173,11 @@ class GeofenceOrchestratorImpl(
         }
     }
 
-    override suspend fun markConsumed(pointId: String, userId: String): SubstitutionResult = mutex.withLock {
+    // Not cancellable: leaving the screen must not drop or split the consumption.
+    override suspend fun markConsumed(pointId: String, userId: String): SubstitutionResult =
+        withContext(NonCancellable) { mutex.withLock { consumeLocked(pointId, userId) } }
+
+    private suspend fun consumeLocked(pointId: String, userId: String): SubstitutionResult {
         val promotedSubstitute = repository.markAsConsumed(userId, pointId).getOrThrow()
         removeNativeGeofence(pointId)
         // City points never get geofences.
@@ -177,6 +189,7 @@ class GeofenceOrchestratorImpl(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
+                    isRegistrationValid = false
                     Log.w(TAG, "Substitute geofence registration failed: ${describe(e)}")
                 }
             }
@@ -201,7 +214,7 @@ class GeofenceOrchestratorImpl(
             substitutePoints = newSubstitutes
         )
 
-        SubstitutionResult(
+        return SubstitutionResult(
             removedPointId = pointId,
             insertedPointId = promotedSubstitute?.id,
             syncedRemotely = false
@@ -232,7 +245,10 @@ class GeofenceOrchestratorImpl(
     private suspend fun cachedActiveIds(): List<String> =
         repository.getCachedPoints().getOrElse { emptyList() }.map { it.id }
 
-    override suspend fun stop() = mutex.withLock {
+    override suspend fun stop() = withContext(NonCancellable) { mutex.withLock { stopLocked() } }
+
+    private suspend fun stopLocked() {
+        isRegistrationValid = false
         syncJob?.cancel()
         syncJob = null
         // Events still in flight are ignored from here on, even if the removal fails.
@@ -270,6 +286,8 @@ class GeofenceOrchestratorImpl(
     private suspend fun handleEvent(intent: Intent) {
         val event = GeofencingEvent.fromIntent(intent) ?: return
         if (event.hasError()) {
+            // E.g. location turned off: the system dropped the geofences.
+            isRegistrationValid = false
             Log.e(TAG, "Geofencing event error: ${GeofenceStatusCodes.getStatusCodeString(event.errorCode)}")
             return
         }
@@ -288,6 +306,8 @@ class GeofenceOrchestratorImpl(
                     stateStore.unmarkNotified(it)
                 }
                 if (MACRO_GEOFENCE_ID in ids) {
+                    // Before anything that may fail or time out: the macro will not fire again.
+                    isRegistrationValid = false
                     val location = event.triggeringLocation ?: return
                     // There is no login yet: only the debug build has a user.
                     val userId = debugUserId ?: return
@@ -311,18 +331,25 @@ class GeofenceOrchestratorImpl(
             removeNativeGeofence(pointId)
             return
         }
-        if (stateStore.isNotified(pointId)) return
-        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+        if (!canNotify()) {
             Log.w(TAG, "Notifications are disabled: point $pointId not announced")
             return
         }
+        // Claimed in one step: events are handled concurrently.
+        if (!stateStore.claimNotification(pointId)) return
         notificationService.showLocalNotification(
             pointId = point.id,
             title = point.localizedTitle ?: point.name,
             message = context.getString(R.string.point_notification_message)
         )
-        stateStore.markNotified(pointId)
         Log.d(TAG, "Notification shown for point $pointId")
+    }
+
+    // A blocked channel drops the notification silently, like disabled notifications.
+    private fun canNotify(): Boolean {
+        val manager = NotificationManagerCompat.from(context)
+        return manager.areNotificationsEnabled() &&
+            manager.getNotificationChannelCompat(POINT_CHANNEL_ID)?.importance != NotificationManagerCompat.IMPORTANCE_NONE
     }
 
     override suspend fun syncPending(userId: String) {

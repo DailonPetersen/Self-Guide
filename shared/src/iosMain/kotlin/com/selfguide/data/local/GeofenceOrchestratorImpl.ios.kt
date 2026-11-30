@@ -200,6 +200,8 @@ class GeofenceOrchestratorImpl(
 
     override val currentState: Flow<GeofenceState> = _currentState
 
+    override val isRegistrationValid: Boolean = true
+
     private fun registerNativeGeofences(points: List<TouristSpot>) {
         points.forEach { point ->
             val region = CLCircularRegion(

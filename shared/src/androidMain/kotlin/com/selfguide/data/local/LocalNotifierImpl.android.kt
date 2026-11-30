@@ -10,9 +10,11 @@ import androidx.core.app.NotificationCompat
 import com.selfguide.domain.repository.LocalNotifier
 import com.selfguide.shared.R
 
+internal const val POINT_CHANNEL_ID = "ponto_turistico_cerca"
+
 actual class LocalNotifierImpl(private val context: Context) : LocalNotifier {
 
-    private val channelId = "ponto_turistico_cerca"
+    private val channelId = POINT_CHANNEL_ID
     private val notificationIdPrefix = "ponto_"
 
     actual override fun showLocalNotification(pointId: String, title: String, message: String) {

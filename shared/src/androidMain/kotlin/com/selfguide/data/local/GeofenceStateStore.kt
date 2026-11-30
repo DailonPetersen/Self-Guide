@@ -20,16 +20,22 @@ internal class GeofenceStateStore(context: Context) {
         get() = prefs.getStringSet(NOTIFIED_KEY, emptySet()).orEmpty().toSet()
         set(value) = prefs.edit().putStringSet(NOTIFIED_KEY, value).apply()
 
-    fun isNotified(pointId: String): Boolean = pointId in notified
+    // The set is read and written back, from concurrent events: every change is synchronized.
 
-    fun markNotified(pointId: String) {
+    /** Marks the point as announced; `false` when it already was. */
+    @Synchronized
+    fun claimNotification(pointId: String): Boolean {
+        if (pointId in notified) return false
         notified = notified + pointId
+        return true
     }
 
+    @Synchronized
     fun unmarkNotified(pointId: String) {
         notified = notified - pointId
     }
 
+    @Synchronized
     fun keepNotified(pointIds: Set<String>) {
         notified = notified.intersect(pointIds)
     }
