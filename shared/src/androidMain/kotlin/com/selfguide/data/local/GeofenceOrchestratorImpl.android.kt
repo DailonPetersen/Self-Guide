@@ -1,12 +1,22 @@
 package com.selfguide.data.local
 
-import android.content.Context
+import android.annotation.SuppressLint
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
+import android.location.Location
+import android.os.Build
+import android.util.Log
+import androidx.core.app.NotificationManagerCompat
+import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingClient
 import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.GeofenceStatusCodes
+import com.google.android.gms.location.GeofencingEvent
 import com.google.android.gms.location.GeofencingRequest
+import com.google.android.gms.tasks.Task
+import com.selfguide.shared.R
 import com.selfguide.domain.model.Coordinates
 import com.selfguide.domain.model.GeofenceState
 import com.selfguide.domain.model.InitializationResult
@@ -14,14 +24,23 @@ import com.selfguide.domain.model.SubstitutionResult
 import com.selfguide.domain.model.TouristSpot
 import com.selfguide.domain.repository.GeofenceOrchestrator
 import com.selfguide.domain.repository.TouristSpotRepository
-import com.selfguide.geofence.GeofenceOrchestratorHolder
+import com.selfguide.platform.debugUserId
 import com.selfguide.domain.repository.LocalNotifier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import com.selfguide.domain.repository.AudioDownloader
 import com.selfguide.domain.repository.AppSettingsStore
 import com.selfguide.domain.model.DownloadMode
@@ -29,6 +48,14 @@ import com.selfguide.domain.model.AudioVersion
 
 private const val POINTS_REQUEST_CODE = 0
 private const val MACRO_REQUEST_CODE = 1
+private const val MACRO_GEOFENCE_ID = "MACRO_GEOFENCE"
+private const val MACRO_RADIUS_METERS = 1000f
+private const val DWELL_TIME_MS = 30_000
+// A receiver has little time to finish before the system gives up on it.
+private const val EVENT_TIMEOUT_MS = 9_000L
+private const val CONSUMED_STATUS = "consumido"
+private const val DEFAULT_LANGUAGE = "pt-BR"
+private const val TAG = "Geofence"
 
 class GeofenceOrchestratorImpl(
     private val context: Context,
@@ -40,12 +67,11 @@ class GeofenceOrchestratorImpl(
     private val notificationService: LocalNotifier = LocalNotifierImpl(context)
 ) : GeofenceOrchestrator {
 
-    init {
-        GeofenceOrchestratorHolder.orchestrator = this
-    }
-
     private val geofencingClient: GeofencingClient = LocationServices.getGeofencingClient(context)
-    private val scope = CoroutineScope(Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val stateStore = GeofenceStateStore(context)
+    // The app and the receiver may change the geofences at the same time.
+    private val mutex = Mutex()
     private val _currentState = MutableStateFlow(
         GeofenceState(
             activePoints = emptyList(),
@@ -54,11 +80,15 @@ class GeofenceOrchestratorImpl(
             lastPosition = Coordinates(0.0, 0.0)
         )
     )
-    private val dwellTimers = mutableMapOf<String, kotlinx.coroutines.Job>()
-    private val pendingGeofenceRequests = mutableMapOf<String, PendingIntent>()
     private var syncJob: kotlinx.coroutines.Job? = null
 
     override suspend fun initialize(
+        position: Coordinates,
+        userId: String,
+        language: String
+    ): InitializationResult = mutex.withLock { initializeLocked(position, userId, language) }
+
+    private suspend fun initializeLocked(
         position: Coordinates,
         userId: String,
         language: String
@@ -73,8 +103,9 @@ class GeofenceOrchestratorImpl(
                 language,
                 useCacheOnFailure = !cacheFromCity
             )
-            if (cacheFromCity && fetched.isSuccess) appSettings.clearSelectedCity()
-            val points = fetched.getOrElse { emptyList() }
+            // A failed fetch keeps the geofences already registered.
+            val points = fetched.getOrThrow()
+            if (cacheFromCity) appSettings.clearSelectedCity()
             val activePoints = points.filter { it.isActive }
             val substitutePoints = points.filter { !it.isActive }
 
@@ -85,10 +116,9 @@ class GeofenceOrchestratorImpl(
                 lastPosition = position
             )
 
-            registerNativeGeofences(activePoints)
-            registerMacroGeofence(position)
-
-            connectivityService.startMonitoring()
+            stateStore.enabled = true
+            // Registering again restarts the dwell: points the user never left stay silent.
+            stateStore.keepNotified(activePoints.filter { it.contains(position) }.map { it.id }.toSet())
 
             syncJob?.cancel()
             syncJob = scope.launch {
@@ -98,8 +128,6 @@ class GeofenceOrchestratorImpl(
                     }
                 }
             }
-
-            val result = InitializationResult(success = true, registeredPoints = activePoints.size)
 
             if (appSettings.getDownloadMode() == DownloadMode.OFFLINE) {
                 scope.launch {
@@ -120,20 +148,39 @@ class GeofenceOrchestratorImpl(
                 }
             }
 
-            result
+            // Once the old geofences are gone, the new ones must be added.
+            withContext(NonCancellable) {
+                geofencingClient.removeGeofences(geofencePendingIntent(POINTS_REQUEST_CODE)).awaitSuccess()
+                registerNativeGeofences(activePoints)
+                registerMacroGeofence(position)
+            }
+
+            InitializationResult(success = true, registeredPoints = activePoints.size)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            InitializationResult(success = false, registeredPoints = 0, error = e.message)
+            val error = describe(e)
+            Log.w(TAG, "Geofence initialization failed: $error")
+            InitializationResult(success = false, registeredPoints = 0, error = error)
         }
     }
 
-    override suspend fun markConsumed(pointId: String, userId: String): SubstitutionResult {
+    override suspend fun markConsumed(pointId: String, userId: String): SubstitutionResult = mutex.withLock {
         val promotedSubstitute = repository.markAsConsumed(userId, pointId).getOrThrow()
-        // City points never get geofences.
-        if (appSettings.getSelectedCity() == null) {
-            promotedSubstitute?.let { registerNativeGeofences(listOf(it)) }
-        }
-
         removeNativeGeofence(pointId)
+        // City points never get geofences.
+        if (stateStore.enabled && appSettings.getSelectedCity() == null) {
+            // The consumption is already stored: a failure here must not undo it for the caller.
+            promotedSubstitute?.let {
+                try {
+                    registerNativeGeofences(listOf(it))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Substitute geofence registration failed: ${describe(e)}")
+                }
+            }
+        }
 
         val state = _currentState.value
         val remaining = state.activePoints.filter { it.id != pointId }
@@ -154,7 +201,7 @@ class GeofenceOrchestratorImpl(
             substitutePoints = newSubstitutes
         )
 
-        return SubstitutionResult(
+        SubstitutionResult(
             removedPointId = pointId,
             insertedPointId = promotedSubstitute?.id,
             syncedRemotely = false
@@ -165,44 +212,117 @@ class GeofenceOrchestratorImpl(
         newPosition: Coordinates,
         userId: String,
         language: String
-    ): InitializationResult {
+    ): InitializationResult = mutex.withLock {
         // Never recalculates on top of a city search.
-        if (appSettings.getSelectedCity() != null) {
-            return InitializationResult(success = false, registeredPoints = 0, error = "Browsing a city")
+        if (!stateStore.enabled || appSettings.getSelectedCity() != null) {
+            return@withLock InitializationResult(success = false, registeredPoints = 0, error = "Geofences are off")
         }
-        val oldIds = _currentState.value.activePoints.map { it.id }
-        val result = initialize(newPosition, userId, language)
+        // Read from the cache: a process started by the receiver has no points in memory.
+        val oldIds = cachedActiveIds()
+        val result = initializeLocked(newPosition, userId, language)
 
-        val newIds = _currentState.value.activePoints.map { it.id }
+        val newIds = cachedActiveIds()
         if (oldIds != newIds) {
             audioDownloader.deleteRemovedAudios(oldIds, newIds)
         }
 
-        return result
+        result
     }
 
-    override suspend fun stop() {
+    private suspend fun cachedActiveIds(): List<String> =
+        repository.getCachedPoints().getOrElse { emptyList() }.map { it.id }
+
+    override suspend fun stop() = mutex.withLock {
         syncJob?.cancel()
         syncJob = null
-        dwellTimers.values.forEach { it.cancel() }
-        dwellTimers.clear()
+        // Events still in flight are ignored from here on, even if the removal fails.
+        stateStore.enabled = false
+        stateStore.keepNotified(emptySet())
         // The PendingIntents match the ones used to register, even by a previous process.
-        geofencingClient.removeGeofences(geofencePendingIntent(POINTS_REQUEST_CODE))
-        geofencingClient.removeGeofences(geofencePendingIntent(MACRO_REQUEST_CODE))
-        pendingGeofenceRequests.clear()
+        listOf(POINTS_REQUEST_CODE, MACRO_REQUEST_CODE).forEach { requestCode ->
+            try {
+                geofencingClient.removeGeofences(geofencePendingIntent(requestCode)).awaitSuccess()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Geofence removal failed: ${describe(e)}")
+            }
+        }
         _currentState.value = _currentState.value.copy(activePoints = emptyList(), substitutePoints = emptyList())
     }
 
-    override fun onGeofenceEnter(pointId: String) {
-        dwellTimers[pointId] = scope.launch {
-            delay(30_000)
-            showLocalNotification(pointId)
+    /**
+     * Entry point of the broadcast receiver. The process may have just started, so only persisted
+     * data is used. [onDone] is always called.
+     */
+    fun handleSystemEvent(intent: Intent, onDone: () -> Unit) {
+        scope.launch {
+            try {
+                withTimeout(EVENT_TIMEOUT_MS) { handleEvent(intent) }
+            } catch (e: Exception) {
+                Log.e(TAG, "Geofence event failed: ${describe(e)}")
+            } finally {
+                onDone()
+            }
         }
     }
 
-    override fun onGeofenceExit(pointId: String) {
-        dwellTimers[pointId]?.cancel()
-        dwellTimers.remove(pointId)
+    private suspend fun handleEvent(intent: Intent) {
+        val event = GeofencingEvent.fromIntent(intent) ?: return
+        if (event.hasError()) {
+            Log.e(TAG, "Geofencing event error: ${GeofenceStatusCodes.getStatusCodeString(event.errorCode)}")
+            return
+        }
+        val ids = event.triggeringGeofences?.map { it.requestId } ?: return
+        if (!stateStore.enabled || appSettings.getSelectedCity() != null) {
+            Log.d(TAG, "Ignoring geofence event: geofences are off")
+            return
+        }
+
+        val pointIds = ids.filter { it != MACRO_GEOFENCE_ID }
+        when (event.geofenceTransition) {
+            Geofence.GEOFENCE_TRANSITION_DWELL -> pointIds.forEach { notifyPoint(it) }
+            Geofence.GEOFENCE_TRANSITION_EXIT -> {
+                pointIds.forEach {
+                    Log.d(TAG, "Exited geofence of point $it")
+                    stateStore.unmarkNotified(it)
+                }
+                if (MACRO_GEOFENCE_ID in ids) {
+                    val location = event.triggeringLocation ?: return
+                    // There is no login yet: only the debug build has a user.
+                    val userId = debugUserId ?: return
+                    Log.d(TAG, "Left the macro geofence: recalculating")
+                    val result = recalculateOnMovement(
+                        Coordinates(location.latitude, location.longitude),
+                        userId,
+                        DEFAULT_LANGUAGE
+                    )
+                    Log.d(TAG, "Recalculation: success=${result.success} points=${result.registeredPoints}")
+                }
+            }
+        }
+    }
+
+    private suspend fun notifyPoint(pointId: String) {
+        Log.d(TAG, "Dwell on point $pointId")
+        val point = repository.findPointById(pointId, DEFAULT_LANGUAGE).getOrThrow()
+        if (point == null || point.status == CONSUMED_STATUS) {
+            // Stale geofence of a point that left the list.
+            removeNativeGeofence(pointId)
+            return
+        }
+        if (stateStore.isNotified(pointId)) return
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            Log.w(TAG, "Notifications are disabled: point $pointId not announced")
+            return
+        }
+        notificationService.showLocalNotification(
+            pointId = point.id,
+            title = point.localizedTitle ?: point.name,
+            message = context.getString(R.string.point_notification_message)
+        )
+        stateStore.markNotified(pointId)
+        Log.d(TAG, "Notification shown for point $pointId")
     }
 
     override suspend fun syncPending(userId: String) {
@@ -211,7 +331,12 @@ class GeofenceOrchestratorImpl(
 
     override val currentState: Flow<GeofenceState> = _currentState
 
-    private fun registerNativeGeofences(points: List<TouristSpot>) {
+    // Throws when the system refuses the geofences, e.g. without background location.
+    @SuppressLint("MissingPermission")
+    private suspend fun registerNativeGeofences(points: List<TouristSpot>) {
+        // The system rejects a request without geofences.
+        if (points.isEmpty()) return
+
         val geofenceList = points.map { point ->
             Geofence.Builder()
                 .setRequestId(point.id)
@@ -221,74 +346,87 @@ class GeofenceOrchestratorImpl(
                     point.triggerRadiusMeters.toFloat()
                 )
                 .setExpirationDuration(Geofence.NEVER_EXPIRE)
-                .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT)
+                // The exit only tells that a later dwell is a new visit.
+                .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_DWELL or Geofence.GEOFENCE_TRANSITION_EXIT)
+                .setLoiteringDelay(DWELL_TIME_MS)
                 .build()
         }
 
         val geofencingRequest = GeofencingRequest.Builder()
-            .setInitialTrigger(Geofence.GEOFENCE_TRANSITION_ENTER)
+            .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_DWELL)
             .addGeofences(geofenceList)
             .build()
 
-        val pendingIntent = geofencePendingIntent(POINTS_REQUEST_CODE)
-
-        geofencingClient.addGeofences(geofencingRequest, pendingIntent)
-            .addOnSuccessListener {
-                points.forEach { point ->
-                    pendingGeofenceRequests[point.id] = pendingIntent
-                }
-            }
+        geofencingClient.addGeofences(geofencingRequest, geofencePendingIntent(POINTS_REQUEST_CODE)).awaitSuccess()
+        Log.d(TAG, "Registered ${points.size} point geofences")
     }
 
+    // The system fills the event into the intent, so it must be mutable (explicit intent only).
     private fun geofencePendingIntent(requestCode: Int): PendingIntent {
         val intent = Intent().setClassName("com.selfguide.android", "com.selfguide.android.GeofenceBroadcastReceiver")
+        val mutability = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
         return PendingIntent.getBroadcast(
             context,
             requestCode,
             intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_UPDATE_CURRENT or mutability
         )
     }
 
-    private fun registerMacroGeofence(position: Coordinates) {
+    @SuppressLint("MissingPermission")
+    private suspend fun registerMacroGeofence(position: Coordinates) {
         val macroGeofence = Geofence.Builder()
-            .setRequestId("MACRO_GEOFENCE")
+            .setRequestId(MACRO_GEOFENCE_ID)
             .setCircularRegion(
                 position.latitude,
                 position.longitude,
-                1000f
+                MACRO_RADIUS_METERS
             )
             .setExpirationDuration(Geofence.NEVER_EXPIRE)
             .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_EXIT)
             .build()
 
         val geofencingRequest = GeofencingRequest.Builder()
-            .setInitialTrigger(Geofence.GEOFENCE_TRANSITION_EXIT)
+            .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_EXIT)
             .addGeofences(listOf(macroGeofence))
             .build()
 
-        val pendingIntent = geofencePendingIntent(MACRO_REQUEST_CODE)
-
-        geofencingClient.addGeofences(geofencingRequest, pendingIntent)
+        geofencingClient.addGeofences(geofencingRequest, geofencePendingIntent(MACRO_REQUEST_CODE)).awaitSuccess()
+        Log.d(TAG, "Registered the macro geofence")
     }
 
-    private fun removeNativeGeofence(pointId: String) {
-        val pendingIntent = pendingGeofenceRequests[pointId]
-        if (pendingIntent != null) {
-            geofencingClient.removeGeofences(pendingIntent)
-            pendingGeofenceRequests.remove(pointId)
+    // By id: the point geofences share one PendingIntent.
+    private suspend fun removeNativeGeofence(pointId: String) {
+        stateStore.unmarkNotified(pointId)
+        try {
+            geofencingClient.removeGeofences(listOf(pointId)).awaitSuccess()
+            Log.d(TAG, "Removed geofence of point $pointId")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // A later dwell on it removes it again.
+            Log.w(TAG, "Geofence removal failed: ${describe(e)}")
         }
     }
 
-    private fun showLocalNotification(pointId: String) {
-        val activePoints = _currentState.value.activePoints
-        val point = activePoints.find { it.id == pointId }
-        point?.let {
-            notificationService.showLocalNotification(
-                pointId = it.id,
-                title = it.localizedTitle ?: it.name,
-                message = "Tap to listen to this place's story"
-            )
+    private fun TouristSpot.contains(position: Coordinates): Boolean {
+        val distance = FloatArray(1)
+        Location.distanceBetween(position.latitude, position.longitude, latitude, longitude, distance)
+        return distance[0] <= triggerRadiusMeters
+    }
+
+    // Only the type or status code: network error messages may carry keys.
+    private fun describe(error: Exception): String =
+        if (error is ApiException) GeofenceStatusCodes.getStatusCodeString(error.statusCode)
+        else error.javaClass.simpleName
+
+    private suspend fun Task<Void>.awaitSuccess(): Unit = suspendCancellableCoroutine { continuation ->
+        addOnCompleteListener { task ->
+            if (task.isSuccessful) {
+                continuation.resume(Unit)
+            } else {
+                continuation.resumeWithException(task.exception ?: IllegalStateException("Task cancelled"))
+            }
         }
     }
 }

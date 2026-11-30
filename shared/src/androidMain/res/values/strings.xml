@@ -1,0 +1,5 @@
+<resources>
+    <string name="point_notification_channel_name">Nearby tourist spot</string>
+    <string name="point_notification_channel_description">Notifications about tourist spots near you</string>
+    <string name="point_notification_message">Tap to listen to this place\'s story</string>
+</resources>

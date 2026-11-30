@@ -20,6 +20,7 @@ fun PointDetailScreen(
 ) {
     val strings = LocalStrings.current
     val uiState by viewModel.uiState.collectAsState()
+    val currentOnBack by rememberUpdatedState(onBack)
     val currentOnConsumed by rememberUpdatedState(onConsumed)
     val currentOnReportIssue by rememberUpdatedState(onReportIssue)
 
@@ -28,6 +29,7 @@ fun PointDetailScreen(
             when (effect) {
                 PointDetailEffect.Consumed -> currentOnConsumed()
                 PointDetailEffect.ReportIssue -> currentOnReportIssue()
+                PointDetailEffect.Locked -> currentOnBack()
             }
         }
     }

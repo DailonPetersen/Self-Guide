@@ -183,13 +183,13 @@ class GeofenceOrchestratorImpl(
         _currentState.value = _currentState.value.copy(activePoints = emptyList(), substitutePoints = emptyList())
     }
 
-    override fun onGeofenceEnter(pointId: String) {
+    private fun onGeofenceEnter(pointId: String) {
         dwellTimers[pointId] = NSTimer.scheduledTimerWithTimeInterval(30.0, repeats = false) {
             showLocalNotification(pointId)
         }
     }
 
-    override fun onGeofenceExit(pointId: String) {
+    private fun onGeofenceExit(pointId: String) {
         dwellTimers[pointId]?.invalidate()
         dwellTimers.remove(pointId)
     }

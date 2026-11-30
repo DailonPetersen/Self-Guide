@@ -27,10 +27,6 @@ interface GeofenceOrchestrator {
     /** Removes every registered geofence, the macro one included, and forgets the registered points. */
     suspend fun stop()
 
-    fun onGeofenceEnter(pointId: String)
-
-    fun onGeofenceExit(pointId: String)
-
     suspend fun syncPending(userId: String)
 
     val currentState: Flow<GeofenceState>

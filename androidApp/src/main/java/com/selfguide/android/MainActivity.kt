@@ -64,7 +64,8 @@ class MainActivity : ComponentActivity() {
             )
         }
 
-        handleNotificationIntent(intent)
+        // A recreated activity keeps the intent that was already handled.
+        if (savedInstanceState == null) handleNotificationIntent(intent)
     }
 
     override fun onResume() {
@@ -84,9 +85,11 @@ class MainActivity : ComponentActivity() {
         handleNotificationIntent(intent)
     }
 
-    private fun handleNotificationIntent(intent: Intent?) {
-        val pontoId = intent?.getStringExtra("ponto_id")
-        val action = intent?.getStringExtra("action")
+    private fun handleNotificationIntent(intent: Intent) {
+        // Reopening from the recent apps replays the old intent.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        val pontoId = intent.getStringExtra("ponto_id")
+        val action = intent.getStringExtra("action")
         if (action == "open_details" && pontoId != null) {
             AppNavigation.navigateToDetail(pontoId)
         }

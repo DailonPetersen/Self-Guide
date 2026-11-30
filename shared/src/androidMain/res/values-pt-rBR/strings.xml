@@ -1,0 +1,5 @@
+<resources>
+    <string name="point_notification_channel_name">Ponto turístico próximo</string>
+    <string name="point_notification_channel_description">Avisos de pontos turísticos perto de você</string>
+    <string name="point_notification_message">Toque para ouvir a história deste lugar</string>
+</resources>

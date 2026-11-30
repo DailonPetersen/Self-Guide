@@ -39,6 +39,12 @@ class PointDetailViewModel(
     private fun loadPoint() {
         scope.launch {
             val point = getPointById(pointId).getOrNull()
+            // The only lock for entries by id, e.g. a notification tap. Literal reading of the
+            // plan's decision 6, still to be confirmed by the user.
+            if (point?.isPremium == true) {
+                emitEffect(PointDetailEffect.Locked)
+                return@launch
+            }
             updateState {
                 it.copy(
                     isLoading = false,

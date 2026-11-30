@@ -45,7 +45,8 @@ val platformModule = module {
     single<BillingService> { BillingServiceImpl(get()) }
     single<UserTierCache> { UserTierCacheImpl() }
     single<LocationProvider> { LocationProviderImpl(get()) }
-    single<GeofenceOrchestrator> { GeofenceOrchestratorImpl(get(), get(), get(), get(), get(), get(), get()) }
+    single { GeofenceOrchestratorImpl(get(), get(), get(), get(), get(), get(), get()) }
+    single<GeofenceOrchestrator> { get<GeofenceOrchestratorImpl>() }
     factory<AudioPlayerService> { AudioPlayerServiceImpl() }
     single { AudioDownloadManagerImpl() }
     single<AudioDownloader> { get<AudioDownloadManagerImpl>() }
