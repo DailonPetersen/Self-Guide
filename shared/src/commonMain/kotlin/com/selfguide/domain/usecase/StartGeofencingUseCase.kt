@@ -3,6 +3,9 @@ package com.selfguide.domain.usecase
 import com.selfguide.domain.model.InitializationResult
 import com.selfguide.domain.repository.GeofenceOrchestrator
 import com.selfguide.domain.repository.LocationProvider
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -14,32 +17,40 @@ class StartGeofencingUseCase(
     private val mutex = Mutex()
     private var startedResult: InitializationResult? = null
     private var startedWithBackground = false
+    private val _lastResult = MutableStateFlow<InitializationResult?>(null)
+
+    /** Result of the latest start; `null` while one is running or before the first one. */
+    val lastResult: StateFlow<InitializationResult?> = _lastResult.asStateFlow()
 
     fun hasLocationPermission(): Boolean = locationProvider.hasLocationPermission()
 
     suspend operator fun invoke(userId: String, language: String = "pt-BR"): InitializationResult = mutex.withLock {
-        if (!locationProvider.hasLocationPermission()) return@withLock failure("Location permission not granted")
+        if (!locationProvider.hasLocationPermission()) return@withLock finish(failure("Location permission not granted"))
 
         // Geofences registered before the background permission was granted must be registered again.
         val background = locationProvider.hasBackgroundLocationPermission()
-        startedResult?.let { if (startedWithBackground == background) return@withLock it }
+        startedResult?.let { if (startedWithBackground == background) return@withLock finish(it) }
 
+        _lastResult.value = null
         val position = locationProvider.currentPosition()
-            ?: return@withLock failure("Current position unavailable")
+            ?: return@withLock finish(failure("Current position unavailable"))
         val result = orchestrator.initialize(position, userId, language)
         // A run without points is not remembered, so the next call tries again.
         if (result.success && result.registeredPoints > 0) {
             startedResult = result
             startedWithBackground = background
         }
-        result
+        finish(result)
     }
 
     /** Removes the geofences; the next start registers them again. */
     suspend fun stop() = mutex.withLock {
         orchestrator.stop()
         startedResult = null
+        _lastResult.value = null
     }
+
+    private fun finish(result: InitializationResult) = result.also { _lastResult.value = it }
 
     private fun failure(error: String) = InitializationResult(success = false, registeredPoints = 0, error = error)
 }

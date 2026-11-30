@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.selfguide.presentation.strings.LocalStrings
 import com.selfguide.presentation.strings.SelfGuideStrings
+import com.selfguide.presentation.ui.points.PointCard
 
 /** City search and the points of the chosen city, used by the city mode and by the degraded mode. */
 @Composable
@@ -29,6 +30,7 @@ fun CitySearchContent(
     viewModel: CitySearchViewModel,
     title: String,
     description: String,
+    onOpenPoint: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val strings = LocalStrings.current
@@ -83,12 +85,13 @@ fun CitySearchContent(
                     }
                 }
                 items(uiState.points, key = { it.id }) { point ->
-                    Text(
-                        point.localizedTitle ?: point.name,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
+                    // The distance here would be from the city center, not from the user.
+                    PointCard(
+                        point,
+                        onOpen = onOpenPoint,
+                        modifier = Modifier.padding(vertical = 4.dp),
+                        showDistance = false
                     )
-                    HorizontalDivider()
                 }
             }
         }

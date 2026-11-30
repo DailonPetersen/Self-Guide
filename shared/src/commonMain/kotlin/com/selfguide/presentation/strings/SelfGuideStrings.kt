@@ -60,6 +60,12 @@ interface SelfGuideStrings {
     val priceLabel: String
     val alreadyConsumedButton: String
     val reportIncorrectData: String
+    val back: String
+    val decimalSeparator: String
+    val lockedPoint: String
+    val pointsLoadFailed: String
+    val pointNotFound: String
+    val consumeFailed: String
 
     val touristPointAudio: String
     val downloadAndPlayAudio: String

@@ -37,6 +37,9 @@ class TouristSpotRepositoryImpl(
         cached.map { it.copy(distanceMeters = distanceInMeters(latitude, longitude, it.latitude, it.longitude)) }
     }
 
+    override suspend fun getCachedPoints(): Result<List<TouristSpot>> =
+        runCatching { localDataSource.getActivePoints() }
+
     override suspend fun findPointById(id: String, language: String): Result<TouristSpot?> =
         runCatching { localDataSource.getPointById(id) }
 

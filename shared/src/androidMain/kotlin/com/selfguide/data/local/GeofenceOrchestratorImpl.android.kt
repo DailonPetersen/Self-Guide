@@ -135,15 +135,21 @@ class GeofenceOrchestratorImpl(
 
         removeNativeGeofence(pointId)
 
-        val newActive = if (promotedSubstitute != null) {
-            _currentState.value.activePoints.filter { it.id != pointId } + promotedSubstitute
+        val state = _currentState.value
+        val remaining = state.activePoints.filter { it.id != pointId }
+        // The substitute only joins a list that held the consumed point: after a city search
+        // or before any initialization there is no list in memory to complete.
+        val newActive = if (promotedSubstitute != null && remaining.size < state.activePoints.size) {
+            // The cache has no distance: keep the one already known for the substitute.
+            val known = state.substitutePoints.find { it.id == promotedSubstitute.id }
+            remaining + promotedSubstitute.copy(distanceMeters = known?.distanceMeters)
         } else {
-            _currentState.value.activePoints.filter { it.id != pointId }
+            remaining
         }
 
-        val newSubstitutes = _currentState.value.substitutePoints.filter { it.id != promotedSubstitute?.id }
+        val newSubstitutes = state.substitutePoints.filter { it.id != pointId && it.id != promotedSubstitute?.id }
 
-        _currentState.value = _currentState.value.copy(
+        _currentState.value = state.copy(
             activePoints = newActive,
             substitutePoints = newSubstitutes
         )

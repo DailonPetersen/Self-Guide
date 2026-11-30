@@ -15,6 +15,9 @@ interface TouristSpotRepository {
         useCacheOnFailure: Boolean = true
     ): Result<List<TouristSpot>>
 
+    /** Active, not consumed points of the local cache, without distance. */
+    suspend fun getCachedPoints(): Result<List<TouristSpot>>
+
     suspend fun findPointById(id: String, language: String = "pt-BR"): Result<TouristSpot?>
 
     /** Consumes the point in the local cache and returns the substitute promoted to its slot, if any. */

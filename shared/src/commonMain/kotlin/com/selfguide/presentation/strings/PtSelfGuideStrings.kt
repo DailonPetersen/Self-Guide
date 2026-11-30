@@ -60,6 +60,12 @@ object PtSelfGuideStrings : SelfGuideStrings {
     override val priceLabel: String = "Preço"
     override val alreadyConsumedButton: String = "Já consumi este ponto"
     override val reportIncorrectData: String = "Reportar dado incorreto"
+    override val back: String = "Voltar"
+    override val decimalSeparator: String = ","
+    override val lockedPoint: String = "Bloqueado"
+    override val pointsLoadFailed: String = "Não foi possível carregar os pontos."
+    override val pointNotFound: String = "Ponto turístico não encontrado."
+    override val consumeFailed: String = "Não foi possível marcar o ponto como consumido. Tente novamente."
 
     override val touristPointAudio: String = "Áudio do Ponto Turístico"
     override val downloadAndPlayAudio: String = "Baixar e Reproduzir Áudio"

@@ -24,7 +24,9 @@ import com.selfguide.presentation.ui.onboarding.OnboardingViewModel
 import com.selfguide.presentation.ui.permissions.AutoAlertsBanner
 import com.selfguide.presentation.ui.permissions.AutoAlertsViewModel
 import com.selfguide.presentation.ui.permissions.PermissionRequester
+import org.koin.core.parameter.parametersOf
 import org.koin.mp.KoinPlatform
+import androidx.compose.runtime.key
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -36,11 +38,11 @@ import com.selfguide.presentation.ui.profile.ProfileScreen
 import com.selfguide.presentation.ui.profile.ProfileViewModel
 import com.selfguide.presentation.ui.points.PointDetailScreen
 import com.selfguide.presentation.ui.points.PointDetailViewModel
+import com.selfguide.presentation.ui.points.PointListViewModel
 import com.selfguide.presentation.ui.points.PointListScreen
 import com.selfguide.domain.repository.AuthRepository
 import com.selfguide.domain.repository.ReputationRepository
 import com.selfguide.domain.model.AuthUser
-import com.selfguide.domain.model.TouristSpot
 import com.selfguide.domain.model.UserReputation
 
 object AppNavigation {
@@ -69,6 +71,7 @@ object AppNavigation {
         currentScreen.value = screen
     }
 
+    /** Entry point of the detail: the screen loads the point from the local cache by its id. */
     fun navigateToDetail(pointId: String) {
         currentScreen.value = Screen.Detail(pointId)
     }
@@ -97,7 +100,6 @@ fun AppNavigation.Content(
     authRepository: AuthRepository? = null,
     reputationRepository: ReputationRepository? = null
 ) {
-    val geofenceOrchestrator = AppNavigation.orchestrator
     val reputationRepo = reputationRepository ?: AppNavigation.reputationRepository
     val currentScreen = AppNavigation.currentScreen.value
     HomeResolver(atStart = currentScreen == AppNavigation.Screen.Start)
@@ -129,7 +131,12 @@ fun AppNavigation.Content(
         is AppNavigation.Screen.CitySearch -> {
             val strings = LocalStrings.current
             val citySearchViewModel = rememberViewModel { KoinPlatform.getKoin().get<CitySearchViewModel>() }
-            CitySearchContent(citySearchViewModel, strings.chooseCity, strings.chooseCityDesc)
+            CitySearchContent(
+                citySearchViewModel,
+                strings.chooseCity,
+                strings.chooseCityDesc,
+                onOpenPoint = AppNavigation::navigateToDetail
+            )
         }
         is AppNavigation.Screen.DegradedMode -> {
             val degradedViewModel = rememberViewModel { KoinPlatform.getKoin().get<DegradedModeViewModel>() }
@@ -139,13 +146,19 @@ fun AppNavigation.Content(
                 viewModel = degradedViewModel,
                 onOpenSettings = { openAppSettings() }
             ) { modifier ->
-                CitySearchContent(citySearchViewModel, strings.manualSearchTitle, strings.manualSearchDesc, modifier)
+                CitySearchContent(
+                    citySearchViewModel,
+                    strings.manualSearchTitle,
+                    strings.manualSearchDesc,
+                    onOpenPoint = AppNavigation::navigateToDetail,
+                    modifier = modifier
+                )
             }
         }
         is AppNavigation.Screen.List -> {
-            val orchestrator = geofenceOrchestrator ?: return
             val permissionRequester = AppNavigation.permissionRequester ?: return
             val autoAlertsViewModel = rememberViewModel { KoinPlatform.getKoin().get<AutoAlertsViewModel>() }
+            val pointListViewModel = rememberViewModel { KoinPlatform.getKoin().get<PointListViewModel>() }
             Column {
                 AutoAlertsBanner(
                     viewModel = autoAlertsViewModel,
@@ -154,7 +167,8 @@ fun AppNavigation.Content(
                     onOpenSettings = { openAppSettings() }
                 )
                 PointListScreen(
-                    geofenceOrchestrator = orchestrator,
+                    viewModel = pointListViewModel,
+                    onOpenPoint = AppNavigation::navigateToDetail,
                     modifier = Modifier.weight(1f),
                     showAds = true,
                     isUserAuthenticated = false,
@@ -164,8 +178,10 @@ fun AppNavigation.Content(
             }
         }
         is AppNavigation.Screen.Map -> {
+            val pointListViewModel = rememberViewModel { KoinPlatform.getKoin().get<PointListViewModel>() }
             PointListScreen(
-                geofenceOrchestrator = geofenceOrchestrator ?: return,
+                viewModel = pointListViewModel,
+                onOpenPoint = AppNavigation::navigateToDetail,
                 showAds = true,
                 isUserAuthenticated = false,
                 userId = null,
@@ -173,42 +189,18 @@ fun AppNavigation.Content(
             )
         }
         is AppNavigation.Screen.Detail -> {
-            val pointDetailViewModel = remember { PointDetailViewModel() }
-            DisposableEffect(pointDetailViewModel) {
-                onDispose { pointDetailViewModel.clear() }
+            // A new id, e.g. from a notification while another detail is open, restarts the screen.
+            key(currentScreen.pointId) {
+                val pointDetailViewModel = rememberViewModel {
+                    KoinPlatform.getKoin().get<PointDetailViewModel> { parametersOf(currentScreen.pointId) }
+                }
+                PointDetailScreen(
+                    viewModel = pointDetailViewModel,
+                    onBack = AppNavigation::navigateBack,
+                    onConsumed = AppNavigation::navigateBack,
+                    onReportIssue = {}
+                )
             }
-            PointDetailScreen(
-                viewModel = pointDetailViewModel,
-                point = TouristSpot(
-                    id = currentScreen.pointId,
-                    name = "Tourist Spot",
-                    latitude = 0.0,
-                    longitude = 0.0,
-                    triggerRadiusMeters = 50,
-                    primaryCategory = null,
-                    placeId = null,
-                    contentHash = null,
-                    status = "not_seen",
-                    language = "pt-BR",
-                    localizedTitle = null,
-                    quickScript = null,
-                    fullScript = null,
-                    quickAudioUrl = null,
-                    fullAudioUrl = null,
-                    imageUrl = null,
-                    openingHours = null,
-                    ticketCost = null,
-                    categories = emptyList(),
-                    sourceUrl = null,
-                    distanceMeters = 0,
-                    rank = 0,
-                    isPremium = false,
-                    isActive = true
-                ),
-                geofenceOrchestrator = geofenceOrchestrator ?: return,
-                onMarkConsumed = { AppNavigation.navigateBack() },
-                onReportIssue = {}
-            )
         }
         is AppNavigation.Screen.Profile -> {
             val profileViewModel = remember {

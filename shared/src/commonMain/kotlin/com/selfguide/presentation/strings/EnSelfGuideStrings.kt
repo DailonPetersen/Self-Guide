@@ -60,6 +60,12 @@ object EnSelfGuideStrings : SelfGuideStrings {
     override val priceLabel: String = "Price"
     override val alreadyConsumedButton: String = "I already consumed this point"
     override val reportIncorrectData: String = "Report incorrect data"
+    override val back: String = "Back"
+    override val decimalSeparator: String = "."
+    override val lockedPoint: String = "Locked"
+    override val pointsLoadFailed: String = "Could not load the points."
+    override val pointNotFound: String = "Tourist point not found."
+    override val consumeFailed: String = "Could not mark the point as consumed. Try again."
 
     override val touristPointAudio: String = "Tourist Point Audio"
     override val downloadAndPlayAudio: String = "Download and Play Audio"

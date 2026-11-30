@@ -19,7 +19,7 @@ import com.selfguide.presentation.ui.settings.SettingsCacheViewModel
 import org.koin.dsl.module
 
 val presentationModule = module {
-    factory { PointListViewModel(get()) }
+    factory { PointListViewModel(get(), get(), get()) }
     factory { AuthViewModel(get(), get(), get(), get(), get()) }
     factory { ProfileViewModel(get(), get()) }
     factory { SettingsCacheViewModel(get(), get()) }
@@ -28,7 +28,7 @@ val presentationModule = module {
     factory { PaywallViewModel() }
     factory { ReportIssueViewModel() }
     factory { SuggestPlaceViewModel(get(), get()) }
-    factory { PointDetailViewModel() }
+    factory { params -> PointDetailViewModel(params.get(), get(), get()) }
     factory { OnboardingViewModel() }
     factory { LocationSelectionViewModel(get(), get()) }
     factory { HomeViewModel(get(), get()) }

@@ -1,6 +1,7 @@
 package com.selfguide.presentation.ui.points
 
 sealed interface PointDetailEffect {
-    data object MarkConsumed : PointDetailEffect
+    /** The point was marked as consumed. */
+    data object Consumed : PointDetailEffect
     data object ReportIssue : PointDetailEffect
 }

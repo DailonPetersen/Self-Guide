@@ -21,7 +21,8 @@ data class TouristSpot(
     val ticketCost: String?,
     val categories: List<String>,
     val sourceUrl: String?,
-    val distanceMeters: Long,
+    /** `null` when unknown: the local cache does not store distances. */
+    val distanceMeters: Long?,
     val rank: Long,
     val isPremium: Boolean,
     val isActive: Boolean

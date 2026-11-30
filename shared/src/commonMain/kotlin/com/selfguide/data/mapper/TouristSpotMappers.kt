@@ -32,7 +32,7 @@ fun TouristSpotDto.toDomain(): TouristSpot = TouristSpot(
 )
 
 fun PontoLocal.toDomain(
-    distanceMeters: Long = 0,
+    distanceMeters: Long? = null,
     language: String? = null
 ): TouristSpot = TouristSpot(
     id = id,

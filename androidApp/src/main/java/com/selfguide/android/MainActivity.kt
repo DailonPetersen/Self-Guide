@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -45,6 +46,10 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
+            // The system back leaves the detail instead of closing the app.
+            BackHandler(enabled = AppNavigation.currentScreen.value is AppNavigation.Screen.Detail) {
+                AppNavigation.navigateBack()
+            }
             ComposeApp(
                 onSignInClick = {
                     val signInIntent = GoogleSignInHelper.getSignInIntent(

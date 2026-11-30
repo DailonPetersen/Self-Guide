@@ -1,6 +1,7 @@
 package com.selfguide.di
 
 import com.selfguide.domain.usecase.FindNearbyPointsUseCase
+import com.selfguide.domain.usecase.GetCachedPointsUseCase
 import com.selfguide.domain.usecase.GetCurrentUserUseCase
 import com.selfguide.domain.usecase.GetPointByIdUseCase
 import com.selfguide.domain.usecase.GetReputationUseCase
@@ -21,6 +22,7 @@ import org.koin.dsl.module
 val domainModule = module {
     single { FindNearbyPointsUseCase(get()) }
     single { GetPointByIdUseCase(get()) }
+    single { GetCachedPointsUseCase(get(), get()) }
     single { RecordConsumptionUseCase(get()) }
     single { SyncConsumptionHistoryUseCase(get()) }
     single { VerifyContentHashUseCase(get()) }
