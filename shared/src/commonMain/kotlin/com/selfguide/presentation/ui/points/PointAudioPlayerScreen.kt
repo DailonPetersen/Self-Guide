@@ -7,226 +7,117 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.selfguide.domain.model.AudioDownloadError
 import com.selfguide.domain.model.AudioState
-import com.selfguide.domain.model.TouristSpot
+import com.selfguide.domain.model.AudioVersion
 import com.selfguide.presentation.strings.LocalStrings
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Audio player of the point detail. Draws nothing when the point has no audio. */
 @Composable
-fun PointAudioPlayerScreen(
-    point: TouristSpot,
+fun PointAudioPlayerSection(
     viewModel: PointAudioPlayerViewModel,
-    preferFast: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val strings = LocalStrings.current
     val uiState by viewModel.uiState.collectAsState()
-    val audioUrl = if (preferFast) point.quickAudioUrl else point.fullAudioUrl
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-        Text(
-            text = point.name,
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-
-        point.localizedTitle?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(bottom = 16.dp)
-            )
-        }
-
-        point.quickScript?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        AudioPlayerSection(
-            audioUrl = audioUrl,
-            audioState = uiState.audioState,
-            currentPosition = uiState.currentPosition,
-            duration = uiState.duration,
-            sliderPosition = uiState.sliderPosition,
-            strings = strings,
-            onDownloadClick = {
-                audioUrl?.let { url ->
-                    viewModel.onIntent(PointAudioPlayerIntent.Download(url, point.id))
-                }
-            },
-            onPlayClick = {
-                viewModel.onIntent(PointAudioPlayerIntent.TogglePlayback(point.id))
-            },
-            onPauseClick = {
-                viewModel.onIntent(PointAudioPlayerIntent.Pause)
-            },
-            onStopClick = {
-                viewModel.onIntent(PointAudioPlayerIntent.Stop)
-            }
-        )
+    // Leaving the screen stops the audio.
+    DisposableEffect(viewModel) {
+        onDispose { viewModel.onIntent(PointAudioPlayerIntent.Release) }
     }
-}
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AudioPlayerSection(
-    audioUrl: String?,
-    audioState: AudioState,
-    currentPosition: Long,
-    duration: Long,
-    sliderPosition: Float,
-    strings: com.selfguide.presentation.strings.SelfGuideStrings,
-    onDownloadClick: () -> Unit,
-    onPlayClick: () -> Unit,
-    onPauseClick: () -> Unit,
-    onStopClick: () -> Unit
-) {
-    if (audioUrl == null) return
+    val version = uiState.version ?: return
+    val error = uiState.error ?: AudioDownloadError.FAILED.takeIf { uiState.audioState == AudioState.Error }
 
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            Text(strings.touristPointAudio, style = MaterialTheme.typography.titleMedium)
             Text(
-                text = strings.touristPointAudio,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(bottom = 12.dp)
+                text = if (version == AudioVersion.FAST) strings.fastVersion else strings.fullVersion,
+                style = MaterialTheme.typography.bodySmall
             )
+            Spacer(modifier = Modifier.height(12.dp))
 
-            when (audioState) {
-                AudioState.Idle -> {
-                    Button(
-                        onClick = onDownloadClick,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(strings.downloadAndPlayAudio)
+            val toggle = { viewModel.onIntent(PointAudioPlayerIntent.TogglePlayback) }
+            when {
+                uiState.isDownloading -> {
+                    CircularProgressIndicator(modifier = Modifier.size(48.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = uiState.downloadPercent
+                            ?.let { "${strings.downloadingAudio} $it%" }
+                            ?: strings.downloadingAudio,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                error != null -> {
+                    Text(
+                        text = when (error) {
+                            AudioDownloadError.NOT_FOUND -> strings.audioNotAvailable
+                            AudioDownloadError.NO_CONNECTION -> strings.audioNoConnection
+                            AudioDownloadError.FAILED -> strings.audioLoadError
+                        },
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Button(onClick = toggle, modifier = Modifier.fillMaxWidth()) {
+                        Text(strings.tryAgain)
                     }
                 }
-                AudioState.Downloading -> {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                uiState.audioState == AudioState.Playing || uiState.audioState == AudioState.Paused -> {
+                    LinearProgressIndicator(
+                        progress = {
+                            if (uiState.duration > 0) {
+                                uiState.currentPosition.toFloat() / uiState.duration.toFloat()
+                            } else {
+                                0f
+                            }
+                        },
                         modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                     ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(48.dp)
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = strings.downloadingAudio,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
+                        Text(formatTime(uiState.currentPosition), style = MaterialTheme.typography.bodySmall)
+                        Text(formatTime(uiState.duration), style = MaterialTheme.typography.bodySmall)
                     }
-                }
-                AudioState.Ready -> {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Button(
-                            onClick = onPlayClick,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(strings.play)
-                        }
-                    }
-                }
-                AudioState.Playing -> {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Slider(
-                            value = sliderPosition,
-                            onValueChange = { },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp),
-                            enabled = false
-                        )
-
-                        Row(
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 12.dp)
-                        ) {
-                            Text(
-                                text = formatTime(currentPosition),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            Text(
-                                text = formatTime(duration),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Button(
-                                onClick = onPauseClick,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(strings.pause)
-                            }
-                            OutlinedButton(
-                                onClick = onStopClick,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(strings.stop)
-                            }
-                        }
-                    }
-                }
-                AudioState.Paused -> {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Button(
-                            onClick = onPlayClick,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(strings.resume)
+                        Button(onClick = toggle, modifier = Modifier.weight(1f)) {
+                            Text(if (uiState.audioState == AudioState.Playing) strings.pause else strings.resume)
                         }
                         OutlinedButton(
-                            onClick = onStopClick,
+                            onClick = { viewModel.onIntent(PointAudioPlayerIntent.Stop) },
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(strings.stop)
                         }
                     }
                 }
-                AudioState.Error -> {
-                    Text(
-                        text = strings.audioLoadError,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-                    Button(
-                        onClick = onDownloadClick,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(strings.tryAgain)
+                else -> {
+                    Button(onClick = toggle, modifier = Modifier.fillMaxWidth()) {
+                        Text(strings.play)
                     }
+                }
+            }
+
+            uiState.alternativeVersion?.let { alternative ->
+                TextButton(onClick = { viewModel.onIntent(PointAudioPlayerIntent.SwitchVersion) }) {
+                    Text(
+                        if (alternative == AudioVersion.FAST) strings.listenFastVersion
+                        else strings.listenFullVersion
+                    )
                 }
             }
         }
@@ -234,8 +125,6 @@ private fun AudioPlayerSection(
 }
 
 private fun formatTime(milliseconds: Long): String {
-    val seconds = (milliseconds / 1000).toInt()
-    val minutes = seconds / 60
-    val secs = seconds % 60
-    return String.format("%d:%02d", minutes, secs)
+    val seconds = milliseconds / 1000
+    return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
 }

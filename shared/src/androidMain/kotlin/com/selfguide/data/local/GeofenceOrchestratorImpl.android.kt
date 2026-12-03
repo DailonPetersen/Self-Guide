@@ -41,10 +41,8 @@ import kotlinx.coroutines.withTimeout
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-import com.selfguide.domain.repository.AudioDownloader
+import com.selfguide.domain.usecase.OfflineAudiosUseCase
 import com.selfguide.domain.repository.AppSettingsStore
-import com.selfguide.domain.model.DownloadMode
-import com.selfguide.domain.model.AudioVersion
 
 private const val POINTS_REQUEST_CODE = 0
 private const val MACRO_REQUEST_CODE = 1
@@ -60,9 +58,8 @@ private const val TAG = "Geofence"
 class GeofenceOrchestratorImpl(
     private val context: Context,
     private val repository: TouristSpotRepository,
-    private val localDb: com.selfguide.database.LocalDatabase,
     private val connectivityService: ConnectivityService,
-    private val audioDownloader: AudioDownloader,
+    private val offlineAudios: OfflineAudiosUseCase,
     private val appSettings: AppSettingsStore,
     private val notificationService: LocalNotifier = LocalNotifierImpl(context)
 ) : GeofenceOrchestrator {
@@ -136,24 +133,7 @@ class GeofenceOrchestratorImpl(
                 }
             }
 
-            if (appSettings.getDownloadMode() == DownloadMode.OFFLINE) {
-                scope.launch {
-                    val version = appSettings.getAudioVersion()
-                    audioDownloader.startDownloadForPoints(
-                        activePoints,
-                        offlineMode = true,
-                        defaultVersion = version
-                    )
-                    val now = System.currentTimeMillis().toString()
-                    activePoints.forEach { point ->
-                        if (version == AudioVersion.FAST) {
-                            localDb.pontoLocalQueries.markQuickAudioCached(cachedAt = now, id = point.id)
-                        } else {
-                            localDb.pontoLocalQueries.markFullAudioCached(cachedAt = now, id = point.id)
-                        }
-                    }
-                }
-            }
+            offlineAudios.downloadActivePoints()
 
             // Once the old geofences are gone, the new ones must be added.
             withContext(NonCancellable) {
@@ -180,6 +160,8 @@ class GeofenceOrchestratorImpl(
     private suspend fun consumeLocked(pointId: String, userId: String): SubstitutionResult {
         val promotedSubstitute = repository.markAsConsumed(userId, pointId).getOrThrow()
         removeNativeGeofence(pointId)
+        // The substitute is now an active point.
+        if (promotedSubstitute != null) offlineAudios.downloadActivePoints()
         // City points never get geofences.
         if (stateStore.enabled && appSettings.getSelectedCity() == null) {
             // The consumption is already stored: a failure here must not undo it for the caller.
@@ -230,20 +212,10 @@ class GeofenceOrchestratorImpl(
         if (!stateStore.enabled || appSettings.getSelectedCity() != null) {
             return@withLock InitializationResult(success = false, registeredPoints = 0, error = "Geofences are off")
         }
-        // Read from the cache: a process started by the receiver has no points in memory.
-        val oldIds = cachedActiveIds()
         val result = initializeLocked(newPosition, userId, language)
-
-        val newIds = cachedActiveIds()
-        if (oldIds != newIds) {
-            audioDownloader.deleteRemovedAudios(oldIds, newIds)
-        }
-
+        if (result.success) offlineAudios.deleteOutsideActiveList()
         result
     }
-
-    private suspend fun cachedActiveIds(): List<String> =
-        repository.getCachedPoints().getOrElse { emptyList() }.map { it.id }
 
     override suspend fun stop() = withContext(NonCancellable) { mutex.withLock { stopLocked() } }
 

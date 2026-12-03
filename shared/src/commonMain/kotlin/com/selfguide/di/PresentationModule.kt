@@ -24,7 +24,7 @@ val presentationModule = module {
     factory { ProfileViewModel(get(), get()) }
     factory { SettingsCacheViewModel(get(), get()) }
     factory { DownloadPreferencesViewModel(get()) }
-    factory { PointAudioPlayerViewModel(get(), get()) }
+    factory { params -> PointAudioPlayerViewModel(params.get(), params.get(), get(), get(), get()) }
     factory { PaywallViewModel() }
     factory { ReportIssueViewModel() }
     factory { SuggestPlaceViewModel(get(), get()) }

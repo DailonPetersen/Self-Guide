@@ -13,22 +13,18 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import com.selfguide.domain.repository.AudioDownloader
+import com.selfguide.domain.usecase.OfflineAudiosUseCase
 import com.selfguide.domain.repository.AppSettingsStore
-import com.selfguide.domain.model.DownloadMode
-import com.selfguide.domain.model.AudioVersion
 import platform.CoreLocation.CLLocationManager
 import platform.CoreLocation.CLLocationManagerDelegate
 import platform.CoreLocation.CLCircularRegion
 import platform.CoreLocation.CLLocationCoordinate2D
-import platform.Foundation.NSDate
 import platform.Foundation.NSTimer
 
 class GeofenceOrchestratorImpl(
     private val repository: TouristSpotRepository,
-    private val localDb: com.selfguide.database.LocalDatabase,
     private val connectivityService: ConnectivityService,
-    private val audioDownloader: AudioDownloader,
+    private val offlineAudios: OfflineAudiosUseCase,
     private val appSettings: AppSettingsStore,
     private val notificationService: LocalNotifier = LocalNotifierImpl()
 ) : GeofenceOrchestrator, CLLocationManagerDelegate {
@@ -93,24 +89,7 @@ class GeofenceOrchestratorImpl(
 
             val result = InitializationResult(success = true, registeredPoints = activePoints.size)
 
-            if (appSettings.getDownloadMode() == DownloadMode.OFFLINE) {
-                scope.launch {
-                    val version = appSettings.getAudioVersion()
-                    audioDownloader.startDownloadForPoints(
-                        activePoints,
-                        offlineMode = true,
-                        defaultVersion = version
-                    )
-                    val now = (NSDate().timeIntervalSince1970 * 1000).toLong().toString()
-                    activePoints.forEach { point ->
-                        if (version == AudioVersion.FAST) {
-                            localDb.pontoLocalQueries.markQuickAudioCached(cachedAt = now, id = point.id)
-                        } else {
-                            localDb.pontoLocalQueries.markFullAudioCached(cachedAt = now, id = point.id)
-                        }
-                    }
-                }
-            }
+            offlineAudios.downloadActivePoints()
 
             result
         } catch (e: Exception) {
@@ -126,6 +105,8 @@ class GeofenceOrchestratorImpl(
         }
 
         removeNativeGeofence(pointId)
+        // The substitute is now an active point.
+        if (promotedSubstitute != null) offlineAudios.downloadActivePoints()
 
         val state = _currentState.value
         val remaining = state.activePoints.filter { it.id != pointId }
@@ -162,14 +143,8 @@ class GeofenceOrchestratorImpl(
         if (appSettings.getSelectedCity() != null) {
             return InitializationResult(success = false, registeredPoints = 0, error = "Browsing a city")
         }
-        val oldIds = _currentState.value.activePoints.map { it.id }
         val result = initialize(newPosition, userId, language)
-
-        val newIds = _currentState.value.activePoints.map { it.id }
-        if (oldIds != newIds) {
-            audioDownloader.deleteRemovedAudios(oldIds, newIds)
-        }
-
+        if (result.success) offlineAudios.deleteOutsideActiveList()
         return result
     }
 

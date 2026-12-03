@@ -63,8 +63,8 @@ fun PontoLocal.toDomain(
 
 /**
  * Cache row for a point received from the backend. [previous] is the row already
- * cached for the same point; downloaded audio flags survive only while the content
- * hash does not change.
+ * cached for the same point; each downloaded audio flag survives only while neither
+ * the content hash nor the URL of that version changes.
  */
 fun TouristSpot.toEntity(previous: PontoLocal?, cachedAt: String): PontoLocal {
     val hash = contentHash.orEmpty()
@@ -89,8 +89,8 @@ fun TouristSpot.toEntity(previous: PontoLocal?, cachedAt: String): PontoLocal {
         is_ativo = if (isActive) 1L else 0L,
         status_consumo = "nao_visto",
         pendente_sync = 0L,
-        audio_rapido_cached = unchanged?.audio_rapido_cached ?: 0L,
-        audio_completo_cached = unchanged?.audio_completo_cached ?: 0L,
+        audio_rapido_cached = unchanged?.takeIf { it.audio_url_rapido == quickAudioUrl }?.audio_rapido_cached ?: 0L,
+        audio_completo_cached = unchanged?.takeIf { it.audio_url_completo == fullAudioUrl }?.audio_completo_cached ?: 0L,
         data_cache = cachedAt,
         categoria_principal = primaryCategory
     )

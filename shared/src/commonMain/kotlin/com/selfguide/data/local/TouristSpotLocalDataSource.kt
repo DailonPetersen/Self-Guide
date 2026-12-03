@@ -1,5 +1,6 @@
 package com.selfguide.data.local
 
+import com.selfguide.domain.model.AudioVersion
 import com.selfguide.domain.model.TouristSpot
 
 interface TouristSpotLocalDataSource {
@@ -18,4 +19,6 @@ interface TouristSpotLocalDataSource {
     fun getLocalContentHashes(): List<Pair<String, String>>
     fun getPendingSyncPointIds(): List<String>
     fun markSynced(pointId: String)
+    fun setAudioCached(pointId: String, version: AudioVersion, cached: Boolean)
+    fun clearAudioCachedExcept(pointIds: List<String>)
 }

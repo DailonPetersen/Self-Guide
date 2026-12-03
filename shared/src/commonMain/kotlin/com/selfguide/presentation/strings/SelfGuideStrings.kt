@@ -68,13 +68,16 @@ interface SelfGuideStrings {
     val consumeFailed: String
 
     val touristPointAudio: String
-    val downloadAndPlayAudio: String
     val downloadingAudio: String
     val play: String
     val pause: String
     val stop: String
     val resume: String
     val audioLoadError: String
+    val audioNotAvailable: String
+    val audioNoConnection: String
+    val listenFastVersion: String
+    val listenFullVersion: String
     val tryAgain: String
 
     val visitedPoints: String

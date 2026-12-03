@@ -68,13 +68,16 @@ object EnSelfGuideStrings : SelfGuideStrings {
     override val consumeFailed: String = "Could not mark the point as consumed. Try again."
 
     override val touristPointAudio: String = "Tourist Point Audio"
-    override val downloadAndPlayAudio: String = "Download and Play Audio"
     override val downloadingAudio: String = "Downloading audio..."
     override val play: String = "Play"
     override val pause: String = "Pause"
     override val stop: String = "Stop"
     override val resume: String = "Resume"
     override val audioLoadError: String = "Error loading audio"
+    override val audioNotAvailable: String = "Audio not available for this version."
+    override val audioNoConnection: String = "No connection to download the audio."
+    override val listenFastVersion: String = "Listen to the fast version (~45s)"
+    override val listenFullVersion: String = "Listen to the full version (~3min)"
     override val tryAgain: String = "Try Again"
 
     override val visitedPoints: String = "Visited points"

@@ -91,7 +91,7 @@ class MainActivity : ComponentActivity() {
         val pontoId = intent.getStringExtra("ponto_id")
         val action = intent.getStringExtra("action")
         if (action == "open_details" && pontoId != null) {
-            AppNavigation.navigateToDetail(pontoId)
+            AppNavigation.openDetailFromNotification(pontoId)
         }
     }
 }

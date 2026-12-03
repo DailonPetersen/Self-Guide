@@ -1,9 +1,12 @@
 package com.selfguide.data.local
 
+import com.selfguide.domain.model.AudioDownloadError
+import com.selfguide.domain.model.AudioDownloadException
 import com.selfguide.domain.model.AudioVersion
 import com.selfguide.domain.model.DownloadProgress
 import com.selfguide.domain.model.DownloadStatus
 import com.selfguide.domain.model.TouristSpot
+import com.selfguide.domain.model.audioUrl
 import com.selfguide.domain.repository.AudioCacheManager
 import com.selfguide.domain.repository.AudioDownloader
 import kotlin.coroutines.resume
@@ -15,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSNumber
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSURL
@@ -53,73 +57,64 @@ actual class AudioDownloadManagerImpl actual constructor() : AudioDownloader, Au
         return audioDirURL
     }
 
-    actual override suspend fun startDownloadForPoints(
-        points: List<TouristSpot>,
-        offlineMode: Boolean,
-        defaultVersion: AudioVersion
-    ) {
-        if (!offlineMode) {
-            _downloadProgress.update { DownloadProgress(0, 0, DownloadStatus.Idle) }
-            return
-        }
-
-        val activePoints = points.filter { it.isActive }
-        if (activePoints.isEmpty()) return
-
-        _downloadProgress.update { DownloadProgress(0, activePoints.size, DownloadStatus.Downloading) }
+    actual override suspend fun download(
+        pointId: String,
+        version: AudioVersion,
+        url: String,
+        contentHash: String?,
+        onProgress: (Int) -> Unit
+    ): Result<String> {
+        val destPath = getAudioFilePath(pointId, version, url, contentHash)
+        if (fileManager.fileExistsAtPath(destPath)) return Result.success(destPath)
+        val source = NSURL.URLWithString(url)
+            ?: return Result.failure(AudioDownloadException(AudioDownloadError.NOT_FOUND))
+        getAudioDirectory()
 
         val session = NSURLSession.sessionWithConfiguration(
             configuration = NSURLSessionConfiguration.defaultSessionConfiguration
         )
-
-        for (point in activePoints) {
-            val audioUrl = when (defaultVersion) {
-                AudioVersion.FAST -> point.quickAudioUrl
-                AudioVersion.FULL -> point.fullAudioUrl
-            } ?: continue
-
-            val fileName = "${point.id}.mp3"
-            val audioDirURL = getAudioDirectory()
-            val destPath = "${audioDirURL.path}/${fileName}"
-
-            if (fileManager.fileExistsAtPath(destPath)) {
-                _downloadProgress.update { current ->
-                    current.copy(completed = current.completed + 1)
+        val failure = suspendCoroutine<AudioDownloadError?> { cont ->
+            val downloadTask = session.downloadTaskWithURL(source) { location, response, error ->
+                val status = (response as? NSHTTPURLResponse)?.statusCode?.toInt()
+                when {
+                    error != null -> cont.resume(AudioDownloadError.NO_CONNECTION)
+                    status != null && status in 400..499 -> cont.resume(AudioDownloadError.NOT_FOUND)
+                    location == null || status != 200 -> cont.resume(AudioDownloadError.FAILED)
+                    fileManager.moveItemAtURL(location, NSURL.fileURLWithPath(destPath), null) -> cont.resume(null)
+                    else -> cont.resume(AudioDownloadError.FAILED)
                 }
-                continue
             }
-
-            val destFile = NSURL.fileURLWithPath(destPath)
-
-            suspendCoroutine<Boolean> { cont ->
-                val downloadTask = session.downloadTaskWithURL(NSURL.URLWithString(audioUrl)!!) { location, response, error ->
-                    if (error != null) {
-                        cont.resume(false)
-                        return@downloadTaskWithURL
-                    }
-
-                    location?.let { downloadedFile ->
-                        fileManager.moveItemAtURL(
-                            srcURL = downloadedFile,
-                            toURL = destFile,
-                            error = null
-                        )
-                        cont.resume(true)
-                    } ?: cont.resume(false)
-                }
-
-                downloadTask.resume()
-            }
-
-            _downloadProgress.update { current ->
-                current.copy(completed = current.completed + 1)
-            }
+            downloadTask.resume()
         }
-
-        _downloadProgress.update { current ->
-            current.copy(status = DownloadStatus.Completed)
-        }
+        if (failure != null) return Result.failure(AudioDownloadException(failure))
         updateCacheSize()
+        return Result.success(destPath)
+    }
+
+    actual override suspend fun startDownloadForPoints(
+        points: List<TouristSpot>,
+        offlineMode: Boolean,
+        defaultVersion: AudioVersion
+    ): List<String> {
+        val activePoints = points.filter { it.isActive }
+        if (!offlineMode || activePoints.isEmpty()) {
+            _downloadProgress.update { DownloadProgress(0, 0, DownloadStatus.Idle) }
+            return emptyList()
+        }
+
+        _downloadProgress.update { DownloadProgress(0, activePoints.size, DownloadStatus.Downloading) }
+
+        val available = mutableListOf<String>()
+        for (point in activePoints) {
+            val url = point.audioUrl(defaultVersion) ?: continue
+            if (download(point.id, defaultVersion, url, point.contentHash, onProgress = {}).isSuccess) {
+                available += point.id
+                _downloadProgress.update { it.copy(completed = available.size) }
+            }
+        }
+
+        _downloadProgress.update { it.copy(status = DownloadStatus.Completed) }
+        return available
     }
 
     actual override suspend fun clearCache() {
@@ -136,18 +131,17 @@ actual class AudioDownloadManagerImpl actual constructor() : AudioDownloader, Au
         _cacheSizeMb.update { 0.0 }
     }
 
-    actual override suspend fun deleteRemovedAudios(
-        previousPoints: List<String>,
-        newPoints: List<String>
-    ) {
-        val removedPoints = previousPoints.filterNot { newPoints.contains(it) }
+    actual override suspend fun deleteAudio(pointId: String, version: AudioVersion, url: String, contentHash: String?) {
+        fileManager.removeItemAtPath(getAudioFilePath(pointId, version, url, contentHash), error = null)
+        updateCacheSize()
+    }
 
-        val audioDirURL = getAudioDirectory()
-        removedPoints.forEach { pointId ->
-            val fileURL = audioDirURL.URLByAppendingPathComponent("$pointId.mp3")
-            fileManager.removeItemAtURL(fileURL, error = null)
-        }
-
+    actual override suspend fun deleteAudiosExcept(pointIds: List<String>) {
+        val directory = getAudioDirectory().path ?: return
+        fileManager.contentsOfDirectoryAtPath(directory, error = null)
+            ?.filterIsInstance<String>()
+            ?.filter { name -> pointIds.none { name.startsWith("${it}_") } }
+            ?.forEach { fileManager.removeItemAtPath("$directory/$it", error = null) }
         updateCacheSize()
     }
 

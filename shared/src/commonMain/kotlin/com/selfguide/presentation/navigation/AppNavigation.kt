@@ -36,6 +36,8 @@ import com.selfguide.domain.usecase.GetReputationUseCase
 import com.selfguide.domain.repository.GeofenceOrchestrator
 import com.selfguide.presentation.ui.profile.ProfileScreen
 import com.selfguide.presentation.ui.profile.ProfileViewModel
+import com.selfguide.presentation.ui.points.PointAudioPlayerSection
+import com.selfguide.presentation.ui.points.PointAudioPlayerViewModel
 import com.selfguide.presentation.ui.points.PointDetailScreen
 import com.selfguide.presentation.ui.points.PointDetailViewModel
 import com.selfguide.presentation.ui.points.PointListViewModel
@@ -63,7 +65,7 @@ object AppNavigation {
         data object DegradedMode : Screen()
         data object List : Screen()
         data object Map : Screen()
-        data class Detail(val pointId: String) : Screen()
+        data class Detail(val pointId: String, val autoPlayAudio: Boolean = false) : Screen()
         data object Profile : Screen()
     }
 
@@ -74,6 +76,11 @@ object AppNavigation {
     /** Entry point of the detail: the screen loads the point from the local cache by its id. */
     fun navigateToDetail(pointId: String) {
         currentScreen.value = Screen.Detail(pointId)
+    }
+
+    /** Entry from a point notification: the audio starts playing as soon as it is available. */
+    fun openDetailFromNotification(pointId: String) {
+        currentScreen.value = Screen.Detail(pointId, autoPlayAudio = true)
     }
 
     fun navigateBack() {
@@ -189,8 +196,8 @@ fun AppNavigation.Content(
             )
         }
         is AppNavigation.Screen.Detail -> {
-            // A new id, e.g. from a notification while another detail is open, restarts the screen.
-            key(currentScreen.pointId) {
+            // A new entry, e.g. from a notification while a detail is open, restarts the screen.
+            key(currentScreen) {
                 val pointDetailViewModel = rememberViewModel {
                     KoinPlatform.getKoin().get<PointDetailViewModel> { parametersOf(currentScreen.pointId) }
                 }
@@ -198,7 +205,15 @@ fun AppNavigation.Content(
                     viewModel = pointDetailViewModel,
                     onBack = AppNavigation::navigateBack,
                     onConsumed = AppNavigation::navigateBack,
-                    onReportIssue = {}
+                    onReportIssue = {},
+                    audioPlayer = { point ->
+                        val audioViewModel = rememberViewModel {
+                            KoinPlatform.getKoin().get<PointAudioPlayerViewModel> {
+                                parametersOf(point, currentScreen.autoPlayAudio)
+                            }
+                        }
+                        PointAudioPlayerSection(audioViewModel)
+                    }
                 )
             }
         }

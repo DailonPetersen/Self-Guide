@@ -68,13 +68,16 @@ object PtSelfGuideStrings : SelfGuideStrings {
     override val consumeFailed: String = "Não foi possível marcar o ponto como consumido. Tente novamente."
 
     override val touristPointAudio: String = "Áudio do Ponto Turístico"
-    override val downloadAndPlayAudio: String = "Baixar e Reproduzir Áudio"
     override val downloadingAudio: String = "Baixando áudio..."
     override val play: String = "Reproduzir"
     override val pause: String = "Pausar"
     override val stop: String = "Parar"
     override val resume: String = "Continuar"
     override val audioLoadError: String = "Erro ao carregar áudio"
+    override val audioNotAvailable: String = "Áudio indisponível para esta versão."
+    override val audioNoConnection: String = "Sem conexão para baixar o áudio."
+    override val listenFastVersion: String = "Ouvir versão rápida (~45s)"
+    override val listenFullVersion: String = "Ouvir versão completa (~3min)"
     override val tryAgain: String = "Tentar Novamente"
 
     override val visitedPoints: String = "Pontos visitados"

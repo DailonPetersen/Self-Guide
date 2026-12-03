@@ -63,9 +63,11 @@ DELETE FROM PontoLocal WHERE is_ativo = 0 AND rank > :maxRank;
 localContent:
 SELECT id, content_hash FROM PontoLocal WHERE is_ativo = 1 OR rank <= 25;
 
-markQuickAudioCached:
-UPDATE PontoLocal SET audio_rapido_cached = 1, data_cache = :cachedAt WHERE id = :id;
+setQuickAudioCached:
+UPDATE PontoLocal SET audio_rapido_cached = :cached, data_cache = :cachedAt WHERE id = :id;
 
-markFullAudioCached:
-UPDATE PontoLocal SET audio_completo_cached = 1, data_cache = :cachedAt WHERE id = :id;
+setFullAudioCached:
+UPDATE PontoLocal SET audio_completo_cached = :cached, data_cache = :cachedAt WHERE id = :id;
 
+clearAudioCachedExcept:
+UPDATE PontoLocal SET audio_rapido_cached = 0, audio_completo_cached = 0 WHERE id NOT IN ?;

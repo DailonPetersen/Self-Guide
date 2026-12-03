@@ -1,5 +1,6 @@
 package com.selfguide.domain.repository
 
+import com.selfguide.domain.model.AudioVersion
 import com.selfguide.domain.model.TouristSpot
 
 interface TouristSpotRepository {
@@ -22,6 +23,12 @@ interface TouristSpotRepository {
 
     /** Consumes the point in the local cache and returns the substitute promoted to its slot, if any. */
     suspend fun markAsConsumed(userId: String, pointId: String): Result<TouristSpot?>
+
+    /** Records in the local cache whether a version of the point audio is on the device. */
+    suspend fun setAudioCached(pointId: String, version: AudioVersion, cached: Boolean): Result<Unit>
+
+    /** Clears the audio marks of the cached points that are not in [pointIds]. */
+    suspend fun clearAudioCachedExcept(pointIds: List<String>): Result<Unit>
 
     suspend fun syncConsumptionHistory(userId: String): Result<Int>
 

@@ -3,6 +3,7 @@ package com.selfguide.data.local
 import com.selfguide.data.mapper.toDomain
 import com.selfguide.data.mapper.toEntity
 import com.selfguide.database.LocalDatabase
+import com.selfguide.domain.model.AudioVersion
 import com.selfguide.domain.model.TouristSpot
 import kotlin.time.Clock
 
@@ -63,5 +64,19 @@ class TouristSpotLocalDataSourceImpl(
 
     override fun markSynced(pointId: String) {
         localDb?.pontoLocalQueries?.markSynced(pointId)
+    }
+
+    override fun setAudioCached(pointId: String, version: AudioVersion, cached: Boolean) {
+        val queries = localDb?.pontoLocalQueries ?: return
+        val value = if (cached) 1L else 0L
+        val now = Clock.System.now().toEpochMilliseconds().toString()
+        when (version) {
+            AudioVersion.FAST -> queries.setQuickAudioCached(cached = value, cachedAt = now, id = pointId)
+            AudioVersion.FULL -> queries.setFullAudioCached(cached = value, cachedAt = now, id = pointId)
+        }
+    }
+
+    override fun clearAudioCachedExcept(pointIds: List<String>) {
+        localDb?.pontoLocalQueries?.clearAudioCachedExcept(pointIds)
     }
 }

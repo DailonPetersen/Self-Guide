@@ -6,6 +6,8 @@ import com.selfguide.domain.usecase.GetCurrentUserUseCase
 import com.selfguide.domain.usecase.GetPointByIdUseCase
 import com.selfguide.domain.usecase.GetReputationUseCase
 import com.selfguide.domain.usecase.LoadCityPointsUseCase
+import com.selfguide.domain.usecase.LoadPointAudioUseCase
+import com.selfguide.domain.usecase.OfflineAudiosUseCase
 import com.selfguide.domain.usecase.RecordConsumptionUseCase
 import com.selfguide.domain.usecase.RestoreSessionUseCase
 import com.selfguide.domain.usecase.SignInUseCase
@@ -27,7 +29,9 @@ val domainModule = module {
     single { SyncConsumptionHistoryUseCase(get()) }
     single { VerifyContentHashUseCase(get()) }
     single { StartGeofencingUseCase(get(), get()) }
-    single { LoadCityPointsUseCase(get(), get(), get()) }
+    single { LoadCityPointsUseCase(get(), get(), get(), get()) }
+    single { LoadPointAudioUseCase(get(), get()) }
+    single { OfflineAudiosUseCase(get(), get(), get()) }
 
     single { SignInUseCase(get()) }
     single { SignUpUseCase(get()) }

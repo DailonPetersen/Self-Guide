@@ -3,6 +3,7 @@ package com.selfguide.data.repository
 import com.selfguide.data.local.TouristSpotLocalDataSource
 import com.selfguide.data.mapper.toDomain
 import com.selfguide.data.remote.TouristSpotRemoteDataSource
+import com.selfguide.domain.model.AudioVersion
 import com.selfguide.domain.model.TouristSpot
 import com.selfguide.domain.repository.TouristSpotRepository
 import com.selfguide.platform.debugUserId
@@ -45,6 +46,12 @@ class TouristSpotRepositoryImpl(
 
     override suspend fun markAsConsumed(userId: String, pointId: String): Result<TouristSpot?> =
         runCatching { localDataSource.consume(pointId) }
+
+    override suspend fun setAudioCached(pointId: String, version: AudioVersion, cached: Boolean): Result<Unit> =
+        runCatching { localDataSource.setAudioCached(pointId, version, cached) }
+
+    override suspend fun clearAudioCachedExcept(pointIds: List<String>): Result<Unit> =
+        runCatching { localDataSource.clearAudioCachedExcept(pointIds) }
 
     override suspend fun syncConsumptionHistory(userId: String): Result<Int> = runCatching {
         // The debug test user is local only: its history is never sent to the backend.

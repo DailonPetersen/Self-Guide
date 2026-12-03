@@ -16,6 +16,7 @@ fun PointDetailScreen(
     onBack: () -> Unit,
     onConsumed: () -> Unit,
     onReportIssue: () -> Unit,
+    audioPlayer: @Composable (TouristSpot) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val strings = LocalStrings.current
@@ -43,7 +44,7 @@ fun PointDetailScreen(
         when {
             uiState.isLoading -> CircularProgressIndicator()
             point == null -> Text(strings.pointNotFound)
-            else -> PointDetails(point, uiState, viewModel::onIntent)
+            else -> PointDetails(point, uiState, viewModel::onIntent, audioPlayer)
         }
     }
 
@@ -66,7 +67,8 @@ fun PointDetailScreen(
 private fun PointDetails(
     point: TouristSpot,
     uiState: PointDetailUiState,
-    onIntent: (PointDetailIntent) -> Unit
+    onIntent: (PointDetailIntent) -> Unit,
+    audioPlayer: @Composable (TouristSpot) -> Unit
 ) {
     val strings = LocalStrings.current
 
@@ -81,6 +83,10 @@ private fun PointDetails(
             style = MaterialTheme.typography.bodyMedium
         )
     }
+
+    Spacer(modifier = Modifier.height(16.dp))
+
+    audioPlayer(point)
 
     Spacer(modifier = Modifier.height(16.dp))
 

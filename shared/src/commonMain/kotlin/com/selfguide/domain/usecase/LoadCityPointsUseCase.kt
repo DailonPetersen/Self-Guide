@@ -9,7 +9,8 @@ import com.selfguide.domain.repository.TouristSpotRepository
 class LoadCityPointsUseCase(
     private val repository: TouristSpotRepository,
     private val startGeofencing: StartGeofencingUseCase,
-    private val settingsStore: AppSettingsStore
+    private val settingsStore: AppSettingsStore,
+    private val offlineAudios: OfflineAudiosUseCase
 ) {
     suspend operator fun invoke(userId: String, city: City, language: String = "pt-BR"): Result<List<TouristSpot>> {
         // The city points replace the cache the geofences were built from.
@@ -24,6 +25,7 @@ class LoadCityPointsUseCase(
             useCacheOnFailure = cacheFromThisCity
         ).map { points ->
             settingsStore.setSelectedCity(city)
+            offlineAudios.downloadActivePoints()
             // The inactive ones are the offline substitutes.
             points.filter { it.isActive }
         }
