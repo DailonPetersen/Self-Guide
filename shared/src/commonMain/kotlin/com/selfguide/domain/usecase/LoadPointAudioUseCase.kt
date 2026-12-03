@@ -18,16 +18,22 @@ class LoadPointAudioUseCase(
         version: AudioVersion,
         onProgress: (Int) -> Unit = {}
     ): Result<String> {
-        val url = point.audioUrl(version)
+        val current = latest(point)
+        val url = current.audioUrl(version)
             ?: return Result.failure(AudioDownloadException(AudioDownloadError.NOT_FOUND))
-        return downloader.download(point.id, version, url, point.contentHash, onProgress)
+        return downloader.download(point.id, version, url, current.contentHash, onProgress)
             .onSuccess { repository.setAudioCached(point.id, version, true) }
     }
 
     /** Drops a file that does not play, so the next load downloads it again. */
     suspend fun discard(point: TouristSpot, version: AudioVersion) {
-        val url = point.audioUrl(version) ?: return
-        downloader.deleteAudio(point.id, version, url, point.contentHash)
+        val current = latest(point)
+        val url = current.audioUrl(version) ?: return
+        downloader.deleteAudio(point.id, version, url, current.contentHash)
         repository.setAudioCached(point.id, version, false)
     }
+
+    // The caller may hold an outdated point, and downloading an old revision deletes the newer one.
+    private suspend fun latest(point: TouristSpot): TouristSpot =
+        repository.findPointById(point.id).getOrNull() ?: point
 }
