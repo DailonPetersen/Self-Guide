@@ -11,6 +11,7 @@ interface AudioDownloader {
 
     /**
      * Returns the local path of the audio, downloading it only if it is not on the device yet.
+     * A new download deletes the older revisions of the same point and version.
      * Fails with [com.selfguide.domain.model.AudioDownloadException]. [onProgress] receives a
      * percentage when the size is known.
      */

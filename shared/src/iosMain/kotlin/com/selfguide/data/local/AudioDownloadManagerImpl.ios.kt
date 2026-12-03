@@ -87,6 +87,7 @@ actual class AudioDownloadManagerImpl actual constructor() : AudioDownloader, Au
             downloadTask.resume()
         }
         if (failure != null) return Result.failure(AudioDownloadException(failure))
+        deleteOlderRevisions(destPath.substringAfterLast('/'))
         updateCacheSize()
         return Result.success(destPath)
     }
@@ -143,6 +144,14 @@ actual class AudioDownloadManagerImpl actual constructor() : AudioDownloader, Au
             ?.filter { name -> pointIds.none { name.startsWith("${it}_") } }
             ?.forEach { fileManager.removeItemAtPath("$directory/$it", error = null) }
         updateCacheSize()
+    }
+
+    private fun deleteOlderRevisions(currentName: String) {
+        val directory = getAudioDirectory().path ?: return
+        fileManager.contentsOfDirectoryAtPath(directory, error = null)
+            ?.filterIsInstance<String>()
+            ?.filter { isOlderRevision(it, currentName) }
+            ?.forEach { fileManager.removeItemAtPath("$directory/$it", error = null) }
     }
 
     private fun updateCacheSize() {

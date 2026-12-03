@@ -16,3 +16,9 @@ internal fun audioFileName(pointId: String, version: AudioVersion, url: String, 
     val revision = "$url|${contentHash.orEmpty()}".hashCode().toUInt().toString(16)
     return "${pointId}_${versionName}_$revision.mp3"
 }
+
+/** Whether [fileName] is a file of the same point and version as [currentName], from an older revision. */
+internal fun isOlderRevision(fileName: String, currentName: String): Boolean =
+    fileName != currentName && fileName.endsWith(".mp3") &&
+        // The trailing separator keeps point "1" apart from point "11".
+        fileName.startsWith(currentName.substringBeforeLast('_') + "_")

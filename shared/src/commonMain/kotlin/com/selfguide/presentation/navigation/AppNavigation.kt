@@ -54,6 +54,8 @@ object AppNavigation {
     val currentScreen: MutableState<Screen> = mutableStateOf(Screen.Start)
     internal val resumeCount: MutableState<Int> = mutableStateOf(0)
     private var homeScreen: Screen? = null
+    private var notificationEntries = 0
+    private var pendingAutoPlayEntry = 0
 
     sealed class Screen {
         /** Nothing to draw while the home screen is being resolved. */
@@ -65,7 +67,8 @@ object AppNavigation {
         data object DegradedMode : Screen()
         data object List : Screen()
         data object Map : Screen()
-        data class Detail(val pointId: String, val autoPlayAudio: Boolean = false) : Screen()
+        /** [notificationEntry] tells apart each opening from a notification; zero for the others. */
+        data class Detail(val pointId: String, val notificationEntry: Int = 0) : Screen()
         data object Profile : Screen()
     }
 
@@ -80,7 +83,15 @@ object AppNavigation {
 
     /** Entry from a point notification: the audio starts playing as soon as it is available. */
     fun openDetailFromNotification(pointId: String) {
-        currentScreen.value = Screen.Detail(pointId, autoPlayAudio = true)
+        pendingAutoPlayEntry = ++notificationEntries
+        currentScreen.value = Screen.Detail(pointId, pendingAutoPlayEntry)
+    }
+
+    /** True only once per notification, so a recreated screen does not start playing again. */
+    internal fun consumeAutoPlay(notificationEntry: Int): Boolean {
+        if (notificationEntry == 0 || notificationEntry != pendingAutoPlayEntry) return false
+        pendingAutoPlayEntry = 0
+        return true
     }
 
     fun navigateBack() {
@@ -208,8 +219,9 @@ fun AppNavigation.Content(
                     onReportIssue = {},
                     audioPlayer = { point ->
                         val audioViewModel = rememberViewModel {
+                            val autoPlay = AppNavigation.consumeAutoPlay(currentScreen.notificationEntry)
                             KoinPlatform.getKoin().get<PointAudioPlayerViewModel> {
-                                parametersOf(point, currentScreen.autoPlayAudio)
+                                parametersOf(point, autoPlay)
                             }
                         }
                         PointAudioPlayerSection(audioViewModel)

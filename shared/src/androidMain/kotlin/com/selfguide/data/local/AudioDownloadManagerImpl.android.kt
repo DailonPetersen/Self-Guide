@@ -71,6 +71,7 @@ actual class AudioDownloadManagerImpl(private val context: Context) : AudioDownl
             partial = file
             client.prepareGet(url).execute { response -> save(response, file, onProgress) }
             if (!file.renameTo(target)) throw AudioDownloadException(AudioDownloadError.FAILED)
+            deleteOlderRevisions(target)
             updateCacheSize()
             Log.d(TAG, "Downloaded ${target.name}")
             Result.success(target.absolutePath)
@@ -192,6 +193,15 @@ actual class AudioDownloadManagerImpl(private val context: Context) : AudioDownl
                 }
             updateCacheSize()
         }
+    }
+
+    // Only after the new file is in place, so a failed download keeps what was there.
+    private fun deleteOlderRevisions(current: File) {
+        current.parentFile?.listFiles()
+            ?.filter { isOlderRevision(it.name, current.name) }
+            ?.forEach {
+                if (it.delete()) Log.d(TAG, "Deleted ${it.name}")
+            }
     }
 
     private fun updateCacheSize() {
