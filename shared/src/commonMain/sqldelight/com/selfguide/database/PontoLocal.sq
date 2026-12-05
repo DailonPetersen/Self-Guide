@@ -20,17 +20,30 @@ CREATE TABLE PontoLocal (
     pendente_sync INTEGER NOT NULL DEFAULT 0,
     audio_rapido_cached INTEGER NOT NULL DEFAULT 0,
     audio_completo_cached INTEGER NOT NULL DEFAULT 0,
-    data_cache TEXT NOT NULL
+    data_cache TEXT NOT NULL,
+    categoria_principal TEXT
 );
 
 activePoints:
-SELECT * FROM PontoLocal WHERE is_ativo = 1 ORDER BY rank ASC;
+SELECT * FROM PontoLocal WHERE is_ativo = 1 AND status_consumo != 'consumido' ORDER BY rank ASC;
 
 substitutes:
-SELECT * FROM PontoLocal WHERE is_ativo = 0 ORDER BY rank ASC LIMIT 5;
+SELECT * FROM PontoLocal WHERE is_ativo = 0 AND status_consumo != 'consumido' ORDER BY rank ASC LIMIT 5;
 
 nextSubstitute:
-SELECT * FROM PontoLocal WHERE is_ativo = 0 ORDER BY rank ASC LIMIT 1;
+SELECT * FROM PontoLocal WHERE is_ativo = 0 AND status_consumo != 'consumido' ORDER BY rank ASC LIMIT 1;
+
+allPoints:
+SELECT * FROM PontoLocal;
+
+pointById:
+SELECT * FROM PontoLocal WHERE id = :id;
+
+insertOrReplace:
+INSERT OR REPLACE INTO PontoLocal VALUES ?;
+
+deleteNotConsumed:
+DELETE FROM PontoLocal WHERE status_consumo != 'consumido';
 
 pendingSync:
 SELECT * FROM PontoLocal WHERE pendente_sync = 1;
@@ -50,12 +63,11 @@ DELETE FROM PontoLocal WHERE is_ativo = 0 AND rank > :maxRank;
 localContent:
 SELECT id, content_hash FROM PontoLocal WHERE is_ativo = 1 OR rank <= 25;
 
-invalidateByHash:
-UPDATE PontoLocal SET content_hash = :newHash WHERE id = :pointId;
+setQuickAudioCached:
+UPDATE PontoLocal SET audio_rapido_cached = :cached, data_cache = :cachedAt WHERE id = :id;
 
-markQuickAudioCached:
-UPDATE PontoLocal SET audio_rapido_cached = 1, data_cache = :cachedAt WHERE id = :id;
+setFullAudioCached:
+UPDATE PontoLocal SET audio_completo_cached = :cached, data_cache = :cachedAt WHERE id = :id;
 
-markFullAudioCached:
-UPDATE PontoLocal SET audio_completo_cached = 1, data_cache = :cachedAt WHERE id = :id;
-
+clearAudioCachedExcept:
+UPDATE PontoLocal SET audio_rapido_cached = 0, audio_completo_cached = 0 WHERE id NOT IN ?;

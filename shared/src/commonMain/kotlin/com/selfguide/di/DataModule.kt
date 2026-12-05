@@ -1,6 +1,5 @@
 package com.selfguide.di
 
-import com.selfguide.data.local.AudioFileLocatorImpl
 import com.selfguide.data.local.TouristSpotLocalDataSource
 import com.selfguide.data.local.TouristSpotLocalDataSourceImpl
 import com.selfguide.data.remote.AuthRemoteDataSource
@@ -20,7 +19,6 @@ import com.selfguide.data.repository.PlaceSearchRepositoryImpl
 import com.selfguide.data.repository.ReputationRepositoryImpl
 import com.selfguide.data.repository.SuggestionRepositoryImpl
 import com.selfguide.data.repository.TouristSpotRepositoryImpl
-import com.selfguide.domain.repository.AudioFileLocator
 import com.selfguide.domain.repository.AuthRepository
 import com.selfguide.domain.repository.PlaceSearchRepository
 import com.selfguide.domain.repository.ReputationRepository
@@ -29,8 +27,6 @@ import com.selfguide.domain.repository.TouristSpotRepository
 import org.koin.dsl.module
 
 val dataModule = module {
-    single<AudioFileLocator> { AudioFileLocatorImpl() }
-
     single<TouristSpotRemoteDataSource> { TouristSpotRemoteDataSourceImpl(get(), get()) }
     single<TouristSpotLocalDataSource> { TouristSpotLocalDataSourceImpl(get()) }
     single<TouristSpotRepository> { TouristSpotRepositoryImpl(get(), get()) }

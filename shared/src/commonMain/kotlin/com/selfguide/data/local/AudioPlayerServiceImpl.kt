@@ -10,11 +10,11 @@ expect class AudioPlayerServiceImpl() : AudioPlayerService {
     override val state: Flow<AudioState>
     override val progress: Flow<Long>
 
-    override suspend fun downloadAudio(url: String, fileName: String): Result<Unit>
-
     override suspend fun play(filePath: String): Result<Unit>
 
     override fun pause()
+
+    override fun resume()
 
     override fun stop()
 

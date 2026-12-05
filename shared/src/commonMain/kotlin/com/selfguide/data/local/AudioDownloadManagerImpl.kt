@@ -12,16 +12,23 @@ expect class AudioDownloadManagerImpl() : AudioDownloader, AudioCacheManager {
     override val downloadProgress: StateFlow<DownloadProgress>
     override val cacheSizeMb: Flow<Double>
 
+    override suspend fun download(
+        pointId: String,
+        version: AudioVersion,
+        url: String,
+        contentHash: String?,
+        onProgress: (Int) -> Unit
+    ): Result<String>
+
     override suspend fun startDownloadForPoints(
         points: List<TouristSpot>,
         offlineMode: Boolean,
         defaultVersion: AudioVersion
-    )
+    ): List<String>
 
     override suspend fun clearCache()
 
-    override suspend fun deleteRemovedAudios(
-        previousPoints: List<String>,
-        newPoints: List<String>
-    )
+    override suspend fun deleteAudio(pointId: String, version: AudioVersion, url: String, contentHash: String?)
+
+    override suspend fun deleteAudiosExcept(pointIds: List<String>)
 }

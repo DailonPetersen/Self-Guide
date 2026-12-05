@@ -33,15 +33,7 @@ class SuggestionRemoteDataSourceImpl(
                     append("apikey", supabaseConfig.supabaseAnonKey)
                 }
                 contentType(ContentType.Application.Json)
-                setBody(
-                    mapOf(
-                        "p_usuario_id" to userId,
-                        "p_place_id" to placeId,
-                        "p_nome" to name,
-                        "p_latitude" to latitude,
-                        "p_longitude" to longitude
-                    )
-                )
+                setBody(SuggestionRequest(userId, placeId, name, latitude, longitude))
             }.body<RpcResponse>()
 
             when (response.status) {
@@ -56,6 +48,15 @@ class SuggestionRemoteDataSourceImpl(
         }
     }
 }
+
+@Serializable
+private data class SuggestionRequest(
+    @SerialName("p_usuario_id") val userId: String,
+    @SerialName("p_place_id") val placeId: String,
+    @SerialName("p_nome") val name: String,
+    @SerialName("p_latitude") val latitude: Double,
+    @SerialName("p_longitude") val longitude: Double
+)
 
 @Serializable
 private data class RpcResponse(val status: String, @SerialName("sugestao_id") val suggestionId: String? = null)

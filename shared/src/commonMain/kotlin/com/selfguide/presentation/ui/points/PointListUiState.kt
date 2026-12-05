@@ -3,8 +3,9 @@ package com.selfguide.presentation.ui.points
 import com.selfguide.domain.model.TouristSpot
 
 data class PointListUiState(
-    val isLoading: Boolean = false,
-    /** `null` until a load succeeds; empty means no nearby points. */
-    val points: List<TouristSpot>? = null,
-    val errorMessage: String? = null
+    val points: List<TouristSpot> = emptyList(),
+    /** No points yet and the geofence start has not finished. */
+    val isLoading: Boolean = true,
+    /** The start failed and the cache has nothing to show. */
+    val loadFailed: Boolean = false
 )

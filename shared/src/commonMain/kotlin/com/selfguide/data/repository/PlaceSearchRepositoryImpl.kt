@@ -9,6 +9,9 @@ class PlaceSearchRepositoryImpl(
 ) : PlaceSearchRepository {
     override suspend fun search(input: String): List<PlaceSuggestion> = remoteDataSource.search(input)
 
+    override suspend fun searchCities(input: String): List<PlaceSuggestion> =
+        remoteDataSource.searchCities(input)
+
     override suspend fun getPlaceDetails(placeId: String): PlaceSuggestion? =
         remoteDataSource.getPlaceDetails(placeId)
 }

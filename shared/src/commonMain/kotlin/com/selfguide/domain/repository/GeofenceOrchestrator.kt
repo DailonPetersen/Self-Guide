@@ -24,11 +24,13 @@ interface GeofenceOrchestrator {
         language: String
     ): InitializationResult
 
-    fun onGeofenceEnter(pointId: String)
-
-    fun onGeofenceExit(pointId: String)
+    /** Removes every registered geofence, the macro one included, and forgets the registered points. */
+    suspend fun stop()
 
     suspend fun syncPending(userId: String)
+
+    /** `false` when the latest registration may be missing or outdated, so it must be redone. */
+    val isRegistrationValid: Boolean
 
     val currentState: Flow<GeofenceState>
 }

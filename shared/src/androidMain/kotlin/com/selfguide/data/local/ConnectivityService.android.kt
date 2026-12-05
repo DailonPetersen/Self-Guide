@@ -34,13 +34,9 @@ actual class ConnectivityService(private val context: Context) {
             .build()
 
         connectivityManager.registerNetworkCallback(request, callback)
-        networkCallback = callback
         trySend(hasActiveConnection())
 
-        awaitClose {
-            networkCallback?.let { connectivityManager.unregisterNetworkCallback(it) }
-            networkCallback = null
-        }
+        awaitClose { connectivityManager.unregisterNetworkCallback(callback) }
     }.distinctUntilChanged()
 
     actual fun startMonitoring() {

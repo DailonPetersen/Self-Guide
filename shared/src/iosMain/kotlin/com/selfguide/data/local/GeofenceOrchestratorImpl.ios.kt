@@ -7,29 +7,24 @@ import com.selfguide.domain.model.SubstitutionResult
 import com.selfguide.domain.model.TouristSpot
 import com.selfguide.domain.repository.GeofenceOrchestrator
 import com.selfguide.domain.repository.TouristSpotRepository
-import com.selfguide.data.mapper.toDomain
 import com.selfguide.domain.repository.LocalNotifier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import com.selfguide.domain.repository.AudioDownloader
+import com.selfguide.domain.usecase.OfflineAudiosUseCase
 import com.selfguide.domain.repository.AppSettingsStore
-import com.selfguide.domain.model.DownloadMode
-import com.selfguide.domain.model.AudioVersion
 import platform.CoreLocation.CLLocationManager
 import platform.CoreLocation.CLLocationManagerDelegate
 import platform.CoreLocation.CLCircularRegion
 import platform.CoreLocation.CLLocationCoordinate2D
-import platform.Foundation.NSDate
 import platform.Foundation.NSTimer
 
 class GeofenceOrchestratorImpl(
     private val repository: TouristSpotRepository,
-    private val localDb: com.selfguide.database.LocalDatabase,
     private val connectivityService: ConnectivityService,
-    private val audioDownloader: AudioDownloader,
+    private val offlineAudios: OfflineAudiosUseCase,
     private val appSettings: AppSettingsStore,
     private val notificationService: LocalNotifier = LocalNotifierImpl()
 ) : GeofenceOrchestrator, CLLocationManagerDelegate {
@@ -57,8 +52,17 @@ class GeofenceOrchestratorImpl(
         language: String
     ): InitializationResult {
         return try {
-            val points = repository.findNearbyPoints(userId, position.latitude, position.longitude, language)
-                .getOrElse { emptyList() }
+            // A cache left by a city search must not become geofences.
+            val cacheFromCity = appSettings.getSelectedCity() != null
+            val fetched = repository.findNearbyPoints(
+                userId,
+                position.latitude,
+                position.longitude,
+                language,
+                useCacheOnFailure = !cacheFromCity
+            )
+            if (cacheFromCity && fetched.isSuccess) appSettings.clearSelectedCity()
+            val points = fetched.getOrElse { emptyList() }
             val activePoints = points.filter { it.isActive }.take(19)
             val substitutePoints = points.filter { !it.isActive }
 
@@ -85,24 +89,7 @@ class GeofenceOrchestratorImpl(
 
             val result = InitializationResult(success = true, registeredPoints = activePoints.size)
 
-            if (appSettings.getDownloadMode() == DownloadMode.OFFLINE) {
-                scope.launch {
-                    val version = appSettings.getAudioVersion()
-                    audioDownloader.startDownloadForPoints(
-                        activePoints,
-                        offlineMode = true,
-                        defaultVersion = version
-                    )
-                    val now = (NSDate().timeIntervalSince1970 * 1000).toLong().toString()
-                    activePoints.forEach { point ->
-                        if (version == AudioVersion.FAST) {
-                            localDb.pontoLocalQueries.markQuickAudioCached(cachedAt = now, id = point.id)
-                        } else {
-                            localDb.pontoLocalQueries.markFullAudioCached(cachedAt = now, id = point.id)
-                        }
-                    }
-                }
-            }
+            offlineAudios.downloadActivePoints()
 
             result
         } catch (e: Exception) {
@@ -111,40 +98,31 @@ class GeofenceOrchestratorImpl(
     }
 
     override suspend fun markConsumed(pointId: String, userId: String): SubstitutionResult {
-        val consumedPoint = _currentState.value.activePoints.find { it.id == pointId }
-        val releasedRank = consumedPoint?.rank?.toInt() ?: 0
-
-        localDb.pontoLocalQueries.markConsumed(pointId)
-
-        val nextSubstituteEntity = localDb.pontoLocalQueries.nextSubstitute().executeAsOneOrNull()
-        val promotedSubstitute: TouristSpot? = if (nextSubstituteEntity != null) {
-            localDb.pontoLocalQueries.moveSubstituteToActive(releasedRank.toLong(), nextSubstituteEntity.id)
-            val updatedSubstitute = localDb.pontoLocalQueries.activePoints()
-                .executeAsList()
-                .first { it.id == nextSubstituteEntity.id }
-            val point = updatedSubstitute.toDomain()
-            registerNativeGeofences(listOf(point))
-            point
-        } else {
-            null
+        val promotedSubstitute = repository.markAsConsumed(userId, pointId).getOrThrow()
+        // City points never get geofences.
+        if (appSettings.getSelectedCity() == null) {
+            promotedSubstitute?.let { registerNativeGeofences(listOf(it)) }
         }
 
         removeNativeGeofence(pointId)
+        // The substitute is now an active point.
+        if (promotedSubstitute != null) offlineAudios.downloadActivePoints()
 
-        val newActive = if (promotedSubstitute != null) {
-            _currentState.value.activePoints.filter { it.id != pointId } + promotedSubstitute
+        val state = _currentState.value
+        val remaining = state.activePoints.filter { it.id != pointId }
+        // The substitute only joins a list that held the consumed point: after a city search
+        // or before any initialization there is no list in memory to complete.
+        val newActive = if (promotedSubstitute != null && remaining.size < state.activePoints.size) {
+            // The cache has no distance: keep the one already known for the substitute.
+            val known = state.substitutePoints.find { it.id == promotedSubstitute.id }
+            remaining + promotedSubstitute.copy(distanceMeters = known?.distanceMeters)
         } else {
-            _currentState.value.activePoints.filter { it.id != pointId }
+            remaining
         }
 
-        val removedSubstituteId = nextSubstituteEntity?.id
-        val newSubstitutes = if (removedSubstituteId != null) {
-            _currentState.value.substitutePoints.filter { it.id != removedSubstituteId }
-        } else {
-            _currentState.value.substitutePoints
-        }
+        val newSubstitutes = state.substitutePoints.filter { it.id != pointId && it.id != promotedSubstitute?.id }
 
-        _currentState.value = _currentState.value.copy(
+        _currentState.value = state.copy(
             activePoints = newActive,
             substitutePoints = newSubstitutes
         )
@@ -161,24 +139,32 @@ class GeofenceOrchestratorImpl(
         userId: String,
         language: String
     ): InitializationResult {
-        val oldIds = _currentState.value.activePoints.map { it.id }
-        val result = initialize(newPosition, userId, language)
-
-        val newIds = _currentState.value.activePoints.map { it.id }
-        if (oldIds != newIds) {
-            audioDownloader.deleteRemovedAudios(oldIds, newIds)
+        // Never recalculates on top of a city search.
+        if (appSettings.getSelectedCity() != null) {
+            return InitializationResult(success = false, registeredPoints = 0, error = "Browsing a city")
         }
-
+        val result = initialize(newPosition, userId, language)
+        if (result.success) offlineAudios.deleteOutsideActiveList()
         return result
     }
 
-    override fun onGeofenceEnter(pointId: String) {
+    override suspend fun stop() {
+        syncJob?.cancel()
+        syncJob = null
+        dwellTimers.values.forEach { it.invalidate() }
+        dwellTimers.clear()
+        locationManager.monitoredRegions
+            .forEach { locationManager.stopMonitoringForRegion(it as platform.CoreLocation.CLRegion) }
+        _currentState.value = _currentState.value.copy(activePoints = emptyList(), substitutePoints = emptyList())
+    }
+
+    private fun onGeofenceEnter(pointId: String) {
         dwellTimers[pointId] = NSTimer.scheduledTimerWithTimeInterval(30.0, repeats = false) {
             showLocalNotification(pointId)
         }
     }
 
-    override fun onGeofenceExit(pointId: String) {
+    private fun onGeofenceExit(pointId: String) {
         dwellTimers[pointId]?.invalidate()
         dwellTimers.remove(pointId)
     }
@@ -188,6 +174,8 @@ class GeofenceOrchestratorImpl(
     }
 
     override val currentState: Flow<GeofenceState> = _currentState
+
+    override val isRegistrationValid: Boolean = true
 
     private fun registerNativeGeofences(points: List<TouristSpot>) {
         points.forEach { point ->

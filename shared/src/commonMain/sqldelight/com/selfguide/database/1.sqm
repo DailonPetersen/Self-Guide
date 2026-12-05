@@ -1,0 +1,1 @@
+ALTER TABLE PontoLocal ADD COLUMN categoria_principal TEXT;

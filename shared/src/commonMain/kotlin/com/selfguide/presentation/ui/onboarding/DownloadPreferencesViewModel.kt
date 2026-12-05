@@ -45,6 +45,7 @@ class DownloadPreferencesViewModel(
             val selection = uiState.value
             settingsStore.setDownloadMode(selection.selectedMode)
             settingsStore.setAudioVersion(selection.selectedVersion)
+            settingsStore.setOnboardingCompleted()
             emitEffect(DownloadPreferencesEffect.Confirmed(selection.selectedMode, selection.selectedVersion))
         }
     }

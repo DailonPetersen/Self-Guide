@@ -1,8 +1,11 @@
 package com.selfguide.presentation.ui.points
 
 sealed interface PointAudioPlayerIntent {
-    data class Download(val url: String, val pointId: String) : PointAudioPlayerIntent
-    data class TogglePlayback(val pointId: String) : PointAudioPlayerIntent
-    data object Pause : PointAudioPlayerIntent
+    /** Plays, pauses or resumes; after a failure, tries again. */
+    data object TogglePlayback : PointAudioPlayerIntent
     data object Stop : PointAudioPlayerIntent
+    /** Plays the other version, downloading it if needed. */
+    data object SwitchVersion : PointAudioPlayerIntent
+    /** The screen is gone: frees the native player. */
+    data object Release : PointAudioPlayerIntent
 }

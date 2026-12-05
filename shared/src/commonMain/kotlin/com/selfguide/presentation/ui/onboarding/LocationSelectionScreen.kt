@@ -6,10 +6,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.selfguide.presentation.strings.LocalStrings
+import com.selfguide.presentation.ui.permissions.PermissionRequester
+import com.selfguide.presentation.ui.permissions.PermissionResult
 
 @Composable
 fun LocationSelectionScreen(
     viewModel: LocationSelectionViewModel,
+    permissionRequester: PermissionRequester,
     onUseCurrentLocation: () -> Unit,
     onSelectCity: () -> Unit,
     modifier: Modifier = Modifier
@@ -22,6 +25,16 @@ fun LocationSelectionScreen(
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
+                LocationSelectionEffect.RequestLocationPermission -> permissionRequester.requestLocation { result ->
+                    val granted = result == PermissionResult.GRANTED
+                    viewModel.onIntent(LocationSelectionIntent.LocationPermissionResult(granted))
+                }
+                LocationSelectionEffect.RequestBackgroundPermission -> permissionRequester.requestBackgroundLocation {
+                    viewModel.onIntent(LocationSelectionIntent.BackgroundPermissionResult)
+                }
+                LocationSelectionEffect.RequestNotificationPermission -> permissionRequester.requestNotifications {
+                    viewModel.onIntent(LocationSelectionIntent.NotificationPermissionResult)
+                }
                 LocationSelectionEffect.UseCurrentLocation -> currentOnUseCurrentLocation()
                 LocationSelectionEffect.SelectCity -> currentOnSelectCity()
             }
@@ -68,7 +81,7 @@ fun LocationSelectionScreen(
             }
         }
 
-        if (uiState.showPermissionDialog) {
+        if (uiState.dialog == LocationDialog.LOCATION) {
             AlertDialog(
                 onDismissRequest = { viewModel.onIntent(LocationSelectionIntent.DismissPermissionDialog) },
                 title = { Text(strings.permissionDialogTitle) },
@@ -78,6 +91,28 @@ fun LocationSelectionScreen(
                         viewModel.onIntent(LocationSelectionIntent.ConfirmPermission)
                     }) {
                         Text(strings.permissionDialogConfirm)
+                    }
+                }
+            )
+        }
+
+        if (uiState.dialog == LocationDialog.BACKGROUND_LOCATION) {
+            AlertDialog(
+                onDismissRequest = { viewModel.onIntent(LocationSelectionIntent.SkipBackgroundPermission) },
+                title = { Text(strings.backgroundPermissionTitle) },
+                text = { Text(strings.backgroundPermissionText) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        viewModel.onIntent(LocationSelectionIntent.ConfirmBackgroundPermission)
+                    }) {
+                        Text(strings.backgroundPermissionConfirm)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        viewModel.onIntent(LocationSelectionIntent.SkipBackgroundPermission)
+                    }) {
+                        Text(strings.backgroundPermissionSkip)
                     }
                 }
             )

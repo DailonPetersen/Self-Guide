@@ -21,12 +21,23 @@ interface SelfGuideStrings {
     val permissionDialogTitle: String
     val permissionDialogText: String
     val permissionDialogConfirm: String
+    val backgroundPermissionTitle: String
+    val backgroundPermissionText: String
+    val backgroundPermissionConfirm: String
+    val backgroundPermissionSkip: String
+    val autoAlertsBannerMessage: String
+    val autoAlertsBannerButton: String
 
     val degradedModeTitle: String
     val enableLocationMessage: String
     val activateLocation: String
     val manualSearchTitle: String
     val manualSearchDesc: String
+    val citySearchLabel: String
+    val noCityFound: String
+    val citySearchFailed: String
+    val cityPointsFailed: String
+    val cityNoPoints: String
 
     val downloadPreferencesTitle: String
     val economyModeTitle: String
@@ -49,15 +60,24 @@ interface SelfGuideStrings {
     val priceLabel: String
     val alreadyConsumedButton: String
     val reportIncorrectData: String
+    val back: String
+    val decimalSeparator: String
+    val lockedPoint: String
+    val pointsLoadFailed: String
+    val pointNotFound: String
+    val consumeFailed: String
 
     val touristPointAudio: String
-    val downloadAndPlayAudio: String
     val downloadingAudio: String
     val play: String
     val pause: String
     val stop: String
     val resume: String
     val audioLoadError: String
+    val audioNotAvailable: String
+    val audioNoConnection: String
+    val listenFastVersion: String
+    val listenFullVersion: String
     val tryAgain: String
 
     val visitedPoints: String

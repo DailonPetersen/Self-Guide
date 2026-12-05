@@ -5,6 +5,7 @@ import com.selfguide.domain.repository.PlaceSearchRepository
 import com.selfguide.domain.repository.SuggestionResult
 import com.selfguide.domain.usecase.SubmitSuggestionUseCase
 import com.selfguide.presentation.mvi.MviViewModel
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -58,7 +59,13 @@ class SuggestPlaceViewModel(
 
             updateState { it.copy(isSubmitting = true, message = null) }
             try {
-                val details = placeSearchRepository.getPlaceDetails(place.placeId)
+                val details = try {
+                    placeSearchRepository.getPlaceDetails(place.placeId)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
                 val latitude = details?.latitude
                 val longitude = details?.longitude
                 if (details == null || latitude == null || longitude == null) {

@@ -8,10 +8,13 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.selfguide.domain.repository.LocalNotifier
+import com.selfguide.shared.R
+
+internal const val POINT_CHANNEL_ID = "ponto_turistico_cerca"
 
 actual class LocalNotifierImpl(private val context: Context) : LocalNotifier {
 
-    private val channelId = "ponto_turistico_cerca"
+    private val channelId = POINT_CHANNEL_ID
     private val notificationIdPrefix = "ponto_"
 
     actual override fun showLocalNotification(pointId: String, title: String, message: String) {
@@ -22,10 +25,10 @@ actual class LocalNotifierImpl(private val context: Context) : LocalNotifier {
             if (notificationManager.getNotificationChannel(channelId) == null) {
                 val channel = NotificationChannel(
                     channelId,
-                    "Ponto Turístico Próximo",
+                    context.getString(R.string.point_notification_channel_name),
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "Notificações de pontos turísticos próximos"
+                    description = context.getString(R.string.point_notification_channel_description)
                     enableVibration(true)
                 }
                 notificationManager.createNotificationChannel(channel)
@@ -36,7 +39,10 @@ actual class LocalNotifierImpl(private val context: Context) : LocalNotifier {
             setClassName("com.selfguide.android", "com.selfguide.android.MainActivity")
             putExtra("ponto_id", pointId)
             putExtra("action", "open_details")
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            // Same shape as the launcher intent, so the app icon later returns to this task.
+            addCategory(Intent.CATEGORY_LAUNCHER)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -46,7 +52,7 @@ actual class LocalNotifierImpl(private val context: Context) : LocalNotifier {
         )
 
         val notification = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_stat_point)
             .setContentTitle(title)
             .setContentText(message)
             .setPriority(NotificationCompat.PRIORITY_HIGH)

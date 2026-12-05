@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.library)
@@ -5,6 +7,19 @@ plugins {
     alias(libs.plugins.jetbrains.compose)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.sqldelight)
+}
+
+// Keys come from local.properties, falling back to environment variables.
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun secret(name: String, default: String): String {
+    val value = localProperties.getProperty(name)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: System.getenv(name)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: default
+    return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 }
 
 kotlin {
@@ -76,10 +91,20 @@ android {
     }
 
     defaultConfig {
-        buildConfigField("String", "SUPABASE_URL", System.getenv("SUPABASE_URL")?.let { "\"$it\"" } ?: "\"https://pyfqdfyujlufzuxnzhve.supabase.co\"")
-        buildConfigField("String", "SUPABASE_ANON_KEY", System.getenv("SUPABASE_ANON_KEY")?.let { "\"$it\"" } ?: "\"your_anon_key\"")
-        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", System.getenv("GOOGLE_WEB_CLIENT_ID")?.let { "\"$it\"" } ?: "\"your_web_client_id\"")
-        buildConfigField("String", "GOOGLE_PLACES_API_KEY", System.getenv("GOOGLE_PLACES_API_KEY")?.let { "\"$it\"" } ?: "\"your_places_api_key\"")
+        buildConfigField("String", "SUPABASE_URL", secret("SUPABASE_URL", "https://pyfqdfyujlufzuxnzhve.supabase.co"))
+        buildConfigField("String", "SUPABASE_ANON_KEY", secret("SUPABASE_ANON_KEY", "your_anon_key"))
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", secret("GOOGLE_WEB_CLIENT_ID", "your_web_client_id"))
+        buildConfigField("String", "GOOGLE_PLACES_API_KEY", secret("GOOGLE_PLACES_API_KEY", "your_places_api_key"))
+    }
+
+    buildTypes {
+        // Fixed test user, debug only; release gets an empty value (no user).
+        getByName("debug") {
+            buildConfigField("String", "DEBUG_USER_ID", "\"00000000-0000-4000-8000-000000000001\"")
+        }
+        getByName("release") {
+            buildConfigField("String", "DEBUG_USER_ID", "\"\"")
+        }
     }
 }
 

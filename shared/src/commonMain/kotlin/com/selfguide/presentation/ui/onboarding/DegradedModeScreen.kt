@@ -15,8 +15,10 @@ import com.selfguide.presentation.strings.LocalStrings
 fun DegradedModeScreen(
     viewModel: DegradedModeViewModel,
     onOpenSettings: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    citySearch: @Composable (Modifier) -> Unit
 ) {
+    val strings = LocalStrings.current
     val currentOnOpenSettings by rememberUpdatedState(onOpenSettings)
 
     LaunchedEffect(viewModel) {
@@ -29,7 +31,7 @@ fun DegradedModeScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         LocationBanner(onOpenSettings = { viewModel.onIntent(DegradedModeIntent.OpenSettings) })
-        ManualSearchContent()
+        citySearch(Modifier.weight(1f))
     }
 }
 
@@ -56,20 +58,5 @@ private fun LocationBanner(onOpenSettings: () -> Unit) {
                 Text(strings.activateLocation)
             }
         }
-    }
-}
-
-@Composable
-private fun ManualSearchContent() {
-    val strings = LocalStrings.current
-    Column(modifier = Modifier.padding(16.dp)) {
-        Text(
-            strings.manualSearchTitle,
-            style = MaterialTheme.typography.titleLarge
-        )
-        Text(
-            strings.manualSearchDesc,
-            style = MaterialTheme.typography.bodyMedium
-        )
     }
 }

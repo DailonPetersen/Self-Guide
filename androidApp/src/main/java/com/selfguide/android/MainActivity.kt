@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -13,8 +14,7 @@ import com.selfguide.domain.repository.ReputationRepository
 import com.selfguide.di.AuthEventNotifier
 import com.selfguide.di.getKoinApplication
 import com.selfguide.auth.GoogleSignInHelper
-import com.selfguide.di.initKoin
-import com.selfguide.data.local.AndroidPreferences
+import com.selfguide.data.remote.BillingActivityHolder
 import com.selfguide.shared.ComposeApp
 import com.google.android.gms.ads.MobileAds
 import kotlinx.coroutines.CoroutineScope
@@ -28,12 +28,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        AndroidPreferences.init(this)
-        initKoin(this)
-
         val koin = getKoinApplication().koin
         geofenceOrchestrator = koin.get(GeofenceOrchestrator::class)
         reputationRepository = koin.get(ReputationRepository::class)
+        val permissionRequester = ActivityPermissionRequester(this)
 
         CoroutineScope(Dispatchers.IO).launch {
             MobileAds.initialize(this@MainActivity)
@@ -48,6 +46,10 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
+            // The system back leaves the detail instead of closing the app.
+            BackHandler(enabled = AppNavigation.currentScreen.value is AppNavigation.Screen.Detail) {
+                AppNavigation.navigateBack()
+            }
             ComposeApp(
                 onSignInClick = {
                     val signInIntent = GoogleSignInHelper.getSignInIntent(
@@ -57,11 +59,24 @@ class MainActivity : ComponentActivity() {
                     googleSignInLauncher.launch(signInIntent)
                 },
                 geofenceOrchestrator = geofenceOrchestrator,
-                reputationRepository = reputationRepository
+                reputationRepository = reputationRepository,
+                permissionRequester = permissionRequester
             )
         }
 
-        handleNotificationIntent(intent)
+        // A recreated activity keeps the intent that was already handled.
+        if (savedInstanceState == null) handleNotificationIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        BillingActivityHolder.activity = this
+        AppNavigation.onAppResumed()
+    }
+
+    override fun onDestroy() {
+        if (BillingActivityHolder.activity === this) BillingActivityHolder.activity = null
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -70,11 +85,13 @@ class MainActivity : ComponentActivity() {
         handleNotificationIntent(intent)
     }
 
-    private fun handleNotificationIntent(intent: Intent?) {
-        val pontoId = intent?.getStringExtra("ponto_id")
-        val action = intent?.getStringExtra("action")
+    private fun handleNotificationIntent(intent: Intent) {
+        // Reopening from the recent apps replays the old intent.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        val pontoId = intent.getStringExtra("ponto_id")
+        val action = intent.getStringExtra("action")
         if (action == "open_details" && pontoId != null) {
-            AppNavigation.navigateToDetail(pontoId)
+            AppNavigation.openDetailFromNotification(pontoId)
         }
     }
 }
